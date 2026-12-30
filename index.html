@@ -148,6 +148,32 @@ kbd{color:var(--cream);border:1px solid #91b1a9;padding:.11em .43em;border-radiu
 #radar{border:1px solid #cfbe9a;filter:saturate(.57)}
 #sheet{background:#0b1219b6}#panel{border:1px solid #6e7374;background:linear-gradient(120deg,#1a242b,#0b1218)}
 #hint{font-weight:400;color:#c0c8ca;background:#0c131aab}#feed{max-width:42vw;font-weight:500;letter-spacing:.02em}
+#crewLobby{color:#e3e8e7;background:linear-gradient(118deg,#111c24,#0c141b);border:1px solid #6e7778;padding:clamp(17px,3vw,40px);width:min(92vw,570px);max-height:92vh;border-radius:8px;overflow:auto;box-shadow:0 26px 120px #010405aa}
+#crewLobby::backdrop{background:#03080cd6;backdrop-filter:blur(7px)}
+#crewLobby h2{font:400 2em Georgia;margin:.35em 0;color:#fff0d3}
+#crewLobby .tag{color:#deb379}#crewLobby p{color:#c1cccf;margin:.45em 0 1em}
+#crewLobby small{display:block;color:#b1c2c6;margin:1em 0}
+#crewLobby label{display:block;margin-top:.7em}
+#crewLobby input:not([type=checkbox]),#crewLobby select,#crewLobby textarea{font:inherit;font-size:.94em;color:#dee7ed;width:100%;appearance:auto;border:1px solid #516369;background:#091117;padding:.6em .7em;border-radius:4px;margin-top:.24em;user-select:text}
+#crewLobby textarea{font:13px/1.4 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}
+#crewLobby button{margin:.45em .24em 0 0;padding:.72em 1em}
+#crewLobby #leaveRoom{position:absolute;right:1.35em;top:1em;padding:.28em .65em}
+#crewRoster{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+#crewRoster div{padding:.6em .72em;background:#1c2a33;color:#c4d3d5;border-bottom:2px solid #495965}
+#crewRoster div.here{border-color:#93b99a;color:#ceecd7}
+#crewRoster b{display:block;font-weight:500;font-size:1.1em;color:#f0e4ca}
+#crewStatus{color:#f3cd98;margin-top:.8em;min-height:1.45em}
+#netBanner{position:absolute;top:calc(var(--p) + 7.65em);left:50%;transform:translateX(-50%);background:#101921e8;border:1px solid #756650;color:#f6d6a6;padding:.52em .85em;font-size:.91em;pointer-events:none;z-index:6;text-align:center}
+#netBanner:empty{display:none}
+body:has(#netBanner:not(:empty)) #feed{top:max(25%,calc(var(--p) + 9.8em))}
+@media(max-width:1070px){#netBanner{top:8.6em;font-size:.86em}}
+@media(max-height:480px){#netBanner{top:8.35em}#home footer{font-size:.72em}}
+#home #language{max-width:45vw}
+#crewLobby input[type=checkbox]{accent-color:#d4af7a}
+#crewLobby #crewCopy{font-size:.9em}
+#crewLobby:focus-visible{outline:1px solid #c6ab75}
+#home #coop span{font-size:.76em;color:#cab285;letter-spacing:.08em}
+@media(max-height:660px){#home section button{margin-top:.34em;padding:.51em .8em}#home h1{font-size:min(5vw,8vh);margin:1.5vh 0}#home section p{margin-bottom:1.4vh}}
 #dispatch{position:absolute;right:var(--p);top:39%;border-left:2px solid #b99662;background:#0d141aef;padding:.75em 1em;color:#e6d4b5;font-size:.94em;line-height:1.6}
 #dispatch:empty{display:none}#dispatch b{font-size:1.12em;color:#efcf97}
 #dispatch span{display:block;color:#c9d0ce}
@@ -167,10 +193,26 @@ kbd{color:var(--cream);border:1px solid #91b1a9;padding:.11em .43em;border-radiu
 <p>Thirty survivors. One torn railway map.<br>Only three seats on the last train out.</p>
 <button id="resume" hidden class="gold">Continue <b>→</b></button>
 <button id="start" class="gold">New expedition <b>→</b></button>
+<button id="coop">Play with friends <span>2–3</span></button>
 <button id="guide">How to play <span>H</span></button>
 </section>
 <footer><span id="local"><b>●</b> &nbsp; Solo &nbsp; / &nbsp; 29 AI survivors</span><span>15-minute expedition &nbsp; • &nbsp; 10 × 3</span></footer>
 </div>
+<dialog id="crewLobby" aria-labelledby="crewTitle">
+<button id="leaveRoom" aria-label="Leave lobby">×</button><div class="tag">Sunhaven / Private co-op</div>
+<h2 id="crewTitle">Cedar crew</h2>
+<p id="crewDetails"></p><div id="crewRoster"></div>
+<div id="crewChoose"><button id="crewHost" class="gold">Host a crew</button><button id="crewJoin">Join a friend</button></div>
+<div id="crewSetup" hidden><label>Connection<select id="crewRoute"><option value="internet">Internet · Direct</option><option value="local">Same network · Offline LAN</option><option value="relay">Custom TURN relay</option></select></label>
+<div id="crewRelay" hidden><input id="crewUrl" placeholder="turns:relay.example.org:443" aria-label="TURN server"><input id="crewUser" autocomplete="off" placeholder="Username" aria-label="TURN username"><input id="crewPass" type="password" autocomplete="off" placeholder="Relay password" aria-label="TURN password"></div>
+<small id="crewPrivacy"></small></div>
+<div id="crewOutBox" hidden><label id="crewOutLabel" for="crewOut"></label><textarea id="crewOut" rows="2" readonly spellcheck="false"></textarea><button id="crewCopy">Copy</button></div>
+<div id="crewInBox" hidden><label id="crewInLabel" for="crewIn"></label><textarea id="crewIn" rows="3" maxlength="33000" spellcheck="false" placeholder="Paste the complete ticket here"></textarea></div>
+<div id="crewStatus" role="status"></div>
+<button id="crewNext" class="gold" hidden>Invite a friend</button><button id="crewReset" hidden>Cancel ticket</button>
+<div id="crewLaunch" hidden><label><input id="crewFilm" type="checkbox" checked> Watch the opening story together</label><button id="crewGo" class="gold">Start expedition</button></div>
+</dialog>
+<div id="netBanner" role="status"></div>
 <div id="cinema" class="layer" hidden><div id="sceneName"></div><div id="brief"></div><div id="subtitle"></div><div id="skip">Space &nbsp; · &nbsp; Skip</div></div>
 <div id="hud" class="layer" hidden>
 <canvas id="markers"></canvas>
@@ -981,7 +1023,8 @@ function railwayCast(T,K){
     const bendDown=opt.bend||0,leap=opt.leap||0,tilt=opt.slope||0;
     const breath=calm?0:sin(t*2.59)*.009;
     const bounce=(run?.057:.03)*walk*osc*osc;
-    let pelvis=.954-.078*walk+bounce-.31*bendDown-.094*leap;
+    const rest=(opt.seated||climb!==undefined||leap||calm?0:root.userData.stance||0)*(1-walk);
+    let pelvis=.954-.078*walk+bounce-.31*bendDown-.094*leap-.24*rest;
     const active=climb!==undefined;
     if(active)pelvis=.84;
     const steps=[0,.5].map(s=>stride(dist,period,s,run?.326:.448));
@@ -992,7 +1035,7 @@ function railwayCast(T,K){
       const limit=.115+tilt*x+step.lift*(run?.261:.164)+sqrt(max(0,.856**2-x*x));
       pelvis=min(pelvis,limit)
     }
-    body.position.set(0,pelvis+breath,calm||active?0:.024*walk*osc);
+    body.position.set(0,pelvis+breath,calm||active?0:.024*walk*osc+rest*.12*sin(t*1.4));
     body.rotation.set(.032*walk*osc,(grip||active?0:.156*f),
       active?-.055:-(run?.21:.104)*walk-.55*bendDown-.139*leap-(opt.lean||0));
     const h=b.head;
@@ -1006,7 +1049,7 @@ function railwayCast(T,K){
     b.contact.visible=!active&&leap<.1;b.contact.rotation.x=-PI/2;b.contact.rotation.z=tilt;
     for(let j=0;j<2;j++){
       const d=j?1:-1,step=steps[j];
-      let x=step.x*walk+d*.04*(1-walk)-leap*(j?.24:-.09);
+      let x=step.x*walk+d*(.04*(1-walk)+rest)-leap*(j?.24:-.09);
       let y=.115+step.lift*(run?.261:.164)*walk+leap*(j?.149:.211)+tilt*x;
       if(active){
         const rung=stride(climb,.64,j*.5,.5);
@@ -1014,12 +1057,12 @@ function railwayCast(T,K){
       }
       if(opt.seated){x=opt.saddle?.17:.48;y=pelvis-(opt.saddle?.49:.44)}
       const foot=b['boot'+j];
-      limb(b['thigh'+j],b['shin'+j],foot,V(0,pelvis,d*.106),V(x,y,(opt.saddle?.586:active?.176:.119)*d),
+      limb(b['thigh'+j],b['shin'+j],foot,V(0,pelvis,d*.106),V(x,y,(opt.saddle?.586:active?.176:.119+rest*.36)*d),
         opt.saddle?V(.74,0,d):active?V(.42,0,d):knee,.432,.426);
       foot.rotation.z=active?0:Math.atan(tilt)-step.lift*.23*walk-.28*leap;
       const shoulder=V(0,.397,.244*d).applyQuaternion(body.quaternion).add(body.position);
       const arm=f*d;
-      let hand=V(.104+arm*(run?.394:.302),pelvis-.155+abs(arm)*.173+.273*leap,.293*d);
+      let hand=V(.104+arm*(run?.394:.302)+rest*(.62+.45*d),pelvis-.155+abs(arm)*.173+.273*leap+rest*(.31+.28*d),.293*d);
       if(active){
         const rung=stride(climb,.64,(1-j)*.5,.5);
         hand.set(.366-.107*rung.lift,min(1.374+rung.x,2.87-climb),.418*d)
@@ -1387,6 +1430,170 @@ function buildTrain(T,K,scene,pitch,rescue=false){
 
 </script>
 <script>
+/* The host keeps all game authority. WebRTC carries data only. */
+const PassWire=(()=>{
+  'use strict';
+  const protocol='PASS10',ttl=300000;
+  const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  const hex=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
+  const check=(truth,message)=>{if(!truth)throw Error(message)};
+  function encode(type,offer,description){
+    const {id,room}=offer;
+    const body=btoa(JSON.stringify([room,id,description.sdp])).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    return protocol+'-'+(type==='offer'?'IN':'OK')+'.'+body
+  }
+  function decode(text,type){
+    const label=type==='offer'?'invitation':'reply',head=protocol+'-'+(type==='offer'?'IN':'OK')+'.';
+    const raw=String(text).replace(/\s/g,'');
+    check(raw.startsWith(head)&&raw.length<=32768,'Paste a full High Pass '+label+' from this edition.');
+    try{
+      const [room,id,sdp]=JSON.parse(atob(raw.slice(head.length).replaceAll('-','+').replaceAll('_','/')));
+      check(hex(room)&&hex(id)&&typeof sdp==='string'&&sdp.startsWith('v=0\r\n')&&
+        /^m=application .+webrtc-datachannel\r?$/m.test(sdp)&&sdp.match(/^m=/gm)?.length===1&&
+        !/[\x00\x0b\x0c]/.test(sdp),'format');
+      return {room,id,description:{type,sdp}}
+    }catch{throw Error('The '+label+' looks incomplete. Copy the entire ticket again.')}
+  }
+  function options(mode,url,username,credential){
+    if(mode==='local')return {iceServers:[]};
+    if(mode==='relay'){
+      check(/^turns?:[a-z0-9.-]+(:\d{1,5})?(\?transport=(tcp|udp))?$/i.test(url)&&username&&credential,
+        'Enter a TURN address, username and password supplied by your relay provider.');
+      return {iceTransportPolicy:'relay',iceServers:[{urls:url,username,credential}]}
+    }
+    return {iceServers:[{urls:'stun:stun.l.google.com:19302'}]}
+  }
+  async function gather(pc,type,mode){
+    await pc.setLocalDescription(await (type==='offer'?pc.createOffer():pc.createAnswer()));
+    if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+      const done=()=>{if(pc.iceGatheringState==='complete'||pc.signalingState==='closed')finish()};
+      const finish=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',done);pc.removeEventListener('signalingstatechange',done);resolve()};
+      const timer=setTimeout(finish,6500);
+      pc.addEventListener('icegatheringstatechange',done);pc.addEventListener('signalingstatechange',done);done()
+    });
+    check(pc.signalingState!=='closed','This ticket was cancelled.');
+    const d=pc.localDescription;
+    check(d?.sdp.includes('a=candidate:'),mode==='relay'?'Relay unavailable. Check its address and credentials.':'No network route found. Check your connection and try again.');
+    return d
+  }
+  // Reject untrusted markup before any remote field reaches the game HUD.
+  function read(text,limit){
+    check(typeof text==='string'&&text.length<=limit,'Invalid transport frame.');
+    return JSON.parse(text,(k,v)=>{
+      check(!['__proto__','constructor','prototype'].includes(k)&&
+        !(typeof v==='string'&&/[<>"\u0000]/.test(v)),'Unsupported message.');
+      return v
+    })
+  }
+  const send=(dc,msg)=>{
+    if(dc?.readyState!=='open'||dc.bufferedAmount>256*1024)return false;
+    try{dc.send(JSON.stringify(msg));return true}catch{return false}
+  };
+  function server(room){
+    const peers=new Map();
+    function accept(link,report){
+      const dc=link.dc;
+      let seat='',start=0,count=0;
+      dc.onmessage=e=>{
+        try{
+          const now=performance.now();
+          if(now-start>=1000){start=now;count=0}
+          check(++count<=30,'Too many messages.');
+          const q=read(e.data,3500);
+          if(!seat){
+            check(q.kind==='hello'&&link.approved&&performance.now()<link.until&&q.id===link.id,'Expired ticket.');
+            const prev=room.people.get(q.resume);
+            let answer;
+            if(prev&&prev!==room.host){
+              const state=room.handle({op:'poll',version:q.version,token:prev.id});
+              answer=state.error?state:{token:prev.id}
+            }else answer=room.handle({op:'join',version:q.version,code:room.code});
+            if(answer.error||room.closed){
+              send(dc,{kind:'refused',error:answer.error||'Room closed.'});
+              report(false,answer.error||'Room closed.');return
+            }
+            seat=answer.token;
+            const old=peers.get(seat);peers.set(seat,link);
+            old?.pc.close();
+            send(dc,{kind:'admitted',token:seat});report(true,'Crew joined.');return
+          }
+          check(peers.get(seat)===link&&q.kind==='ask'&&Number.isSafeInteger(q.n)&&
+            ['poll','order'].includes(q.body?.op),'Unknown request.');
+          // The connection owns its seat. Ignore any token, key or identity in the packet.
+          const {op,version,seq,cmd,round,revision,stage,rev,slot,to,seat:choice,recap,move}=q.body;
+          const view=room.handle({op,version,token:seat,seq,cmd,round,revision,stage,rev,slot,to,seat:choice,recap,move});
+          send(dc,{kind:'view',n:q.n,view})
+        }catch{link.pc.close()}
+      };
+      dc.onclose=()=>{
+        if(!seat||peers.get(seat)!==link)return;
+        peers.delete(seat);
+        const person=room.people.get(seat);
+        if(person&&!room.closed)room.drop(person,room.clock())
+      }
+    }
+    function finish(){
+      room.interrupt();
+      for(const [token,peer] of peers){
+        const p=room.people.get(token);
+        if(p)send(peer.dc,{kind:'end',view:room.view(p)})
+      }
+    }
+    return {accept,finish}
+  }
+  function client(){
+    let wire=null,num=0,delay=0,final=null;
+    const waiting=new Map();
+    const fail=()=>{for(const task of waiting.values())task.reject();waiting.clear()};
+    function attach(link,version,resume,report){
+      const dc=link.dc;
+      let admitted=false;
+      const hello=()=>{dc.onopen=null;send(dc,{kind:'hello',id:link.id,version,resume})};
+      if(dc.readyState==='open')hello();else dc.onopen=hello;
+      dc.onclose=()=>{if(wire===link)fail()};
+      dc.onmessage=e=>{
+        try{
+          const q=read(e.data,65536);
+          if(!admitted){
+            if(q.kind==='refused')return report(false,String(q.error));
+            check(q.kind==='admitted'&&/^[a-f0-9]{48}$/.test(q.token),'Invalid admission.');
+            const old=wire;wire=link;fail();final=null;admitted=true;delay=0;
+            old?.pc.close();report(true,q.token);return
+          }
+          if(wire!==link)return;
+          check(q.view&&typeof q.view==='object'&&!q.view.host,'Invalid view.');
+          if(q.kind==='end'&&q.view.closed){
+            final=q.view;for(const task of waiting.values())task.resolve(final);return
+          }
+          const task=waiting.get(q.n);
+          if(q.kind==='view'&&task){
+            const elapsed=performance.now()-task.start;
+            delay=Math.round(delay?delay*.75+elapsed*.25:elapsed);
+            task.resolve(q.view)
+          }
+        }catch{link.pc.close()}
+      }
+    }
+    function ask(body){
+      if(final)return Promise.resolve(final);
+      const {token,...payload}=body;
+      return new Promise((resolve,reject)=>{
+        const n=++num;
+        const cleanup=()=>{clearTimeout(timer);waiting.delete(n)};
+        const drop=()=>{cleanup();reject(new TypeError('Link interrupted.'))};
+        const timer=setTimeout(drop,1150);
+        waiting.set(n,{start:performance.now(),reject:drop,resolve:v=>{cleanup();resolve(v)}});
+        if(!send(wire?.dc,{kind:'ask',n,body:payload}))drop()
+      })
+    }
+    return {ask,attach,get delay(){return delay},close(){wire?.pc.close();fail()}}
+  }
+  return {encode,decode,ttl,uid,gather,options,server,client}
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=PassWire;
+
+</script>
+<script>
 /* Sunhaven's offline valley. Metres, seconds, positive Z towards the coast.
    Rendering, wall-clock and input devices are kept out of the game rules. */
 const Frost=(()=>{
@@ -1654,9 +1861,53 @@ const Frost=(()=>{
    for(const a of rivals(s)){a.waiting=true;a.seen=0;a.go=null;a.moving=false}
    emit(s,'claim',gate(s).name+' open · follow the gold arrow and press E')
  }
+ // Seats belong to connections. Survivor IDs belong to the simulation.
+ // A late takeover may only claim an unoccupied, living Cedar member.
+ const personal=['stamina','winded','drink','thirst','hunger','dispatch','waypoint'];
+ function pilot(s,id){
+   if(!s.seats)return;
+   if(s.personal[s.player])for(const k of personal)s.personal[s.player][k]=s[k];
+   s.player=id;
+   for(const k of personal)s[k]=s.personal[id][k];
+   s.mounted=s.rider===id
+ }
+ function crewStart(s,seats){
+   s.seats=[0,seats.includes(1)?1:null,seats.includes(2)?2:null];
+   s.personal=[0,1,2].map(()=>({stamina:100,hunger:100,thirst:100,drink:0,winded:false}));
+   s.rider=-1;s.lead=0;s.nameSet[0]='Pilot';s.pilots=[{},{},{}];
+   for(const id of s.seats)if(id!=null)s.units[id].state='Player'
+ }
+ function reassign(s){
+   if(!s.seats)return;
+   const crew=alive(s,0);
+   for(let i=0;i<3;i++){
+     const id=s.seats[i];
+     if(id==null||s.units[id]?.hp)continue;
+     const next=crew.find(a=>!s.seats.includes(a.id));
+     s.seats[i]=next?.id??-1;
+     if(next){
+       Object.assign(next,{go:null,path:null,guard:false,crouch:false,retreat:null,state:'Player'});
+       emit(s,'take',s.nameSet[next.id]+' has taken over the open position.')
+     }
+   }
+   if(s.rider>=0&&!s.units[s.rider].hp)s.rider=-1;
+   s.lead=s.seats.find(id=>id!=null&&id>=0)??crew[0]?.id??0;
+   pilot(s,s.lead)
+ }
+ function crewDrop(s,seat){
+   if(!s.seats||seat<1||seat>2)return;
+   const id=s.seats[seat];s.seats[seat]=null;
+   if(id!=null&&id>=0){
+      if(s.rider===id)s.rider=-1;
+      Object.assign(s.units[id],{moving:false,guard:false,crouch:false,think:0,repath:0,state:'Follow'});
+      s.pilots[id]={}
+   }
+   reassign(s)
+ }
  function cross(s){
    if(!eligible(s))return deny(s,requirement(s));
    const g=gate(s);
+   if(s.personal)for(const v of s.personal){v.dispatch=null;v.waypoint=null}
    s.chapter++;s.dispatch=null;s.ready=false;s.earned=0;s.waypoint=null;s.transition=s.time;s.order=0;s.scan=0;
    const lanes=[-1,1,-3,3,-5,5,-7,7,-9];
    const teams=[...new Set(rivals(s).map(a=>a.team))].sort((a,b)=>a-b);
@@ -1717,7 +1968,7 @@ const Frost=(()=>{
    }
    b.rest=3.2;b.hp=max(0,b.hp-n);b.red=.22;
    if(source){b.target=source.id;b.alert=7;b.think=0}
-   if(b.id===s.player)emit(s,'hurt','',source&&{x:source.x,z:source.z});
+   if(b.id===s.player||s.seats?.includes(b.id)){emit(s,'hurt','',source&&{x:source.x,z:source.z});s.events.at(-1).to=b.id}
    if(b.hp)return;
    b.dead=s.time;
    if(b.team>=0){
@@ -1732,7 +1983,9 @@ const Frost=(()=>{
      }else{
        const crew=alive(s,0);
        if(!crew.length){end(s,false,why||'Cedar fell in the jungle.');return}
-       if(b.id===s.player){
+       if(s.seats){
+          emit(s,'down',s.nameSet[b.id]+' fell. '+crew.length+' Cedar left.');reassign(s)
+       }else if(b.id===s.player){
          s.mounted=false;s.player=crew[0].id;Object.assign(hero(s),{go:null,path:null,retreat:null,guard:false,crouch:false});s.stamina=100;
          emit(s,'switch','You now control '+s.nameSet[s.player]+'.')
        }else emit(s,'down',s.nameSet[b.id]+' fell. '+crew.length+' Cedar left.')
@@ -1778,7 +2031,7 @@ const Frost=(()=>{
      if(a.type==='spider'||a.type==='anaconda'){b.venom=4;b.venomFrom=a.id}
      if(a.type==='flower')b.snared=1.35;
      const power=beast?(a.type==='warden'?16:a.type==='boss'?21:a.type==='bear'||a.type==='tree'?16:10):me?(firedGun?32:47):a.gun?(a.team===0?17:12):16;
-     if(me)emit(s,'hit');
+     if(me){emit(s,'hit');s.events.at(-1).to=a.id}
      hurt(s,b,power,a)
    }
  }
@@ -1936,7 +2189,7 @@ const Frost=(()=>{
  }
  function bot(s,a,dt){
     if(a.type==='boss'){
-      const p=hero(s);
+      const p=s.seats?nearest(a,alive(s,0)):hero(s);
       if(d(a,station)>7){
         const q={x:14,z:130};move(a,q.x-a.x,q.z-a.z,dt,2.1)
       }else{a.moving=false;s.route=max(0,s.route-dt*1.42);if(!s.route)end(s,false,'The Hollow King broke the bridge.')}
@@ -1946,7 +2199,7 @@ const Frost=(()=>{
       }
       return
     }
-    if(a.team<0&&d(a,hero(s))>80&&!a.alert&&a.think<=0&&!s.units.slice(0,30).some(p=>p.team>0&&p.hp&&abs(p.x-a.x)<25&&abs(p.z-a.z)<25)){a.think=1.5;a.moving=false;a.go=null;a.target=-1;return}
+    if(a.team<0&&(!s.seats||!alive(s,0).some(v=>d(v,a)<80))&&d(a,hero(s))>80&&!a.alert&&a.think<=0&&!s.units.slice(0,30).some(p=>p.team>0&&p.hp&&abs(p.x-a.x)<25&&abs(p.z-a.z)<25)){a.think=1.5;a.moving=false;a.go=null;a.target=-1;return}
     if(a.think<=0){
       a.think=.23+random(s)*.16;a.guard=false;decide(s,a);
       if(a.type==='flower')a.go=null;
@@ -2003,7 +2256,7 @@ const Frost=(()=>{
        if(!s.alarm){emit(s,'bark','Shepherd warning · '+(q.team<0?q.type:'rival')+' nearby');s.alarm=7}
      }
    }
-   if(s.guardian==='waiting'&&s.claimed&&s.solved.every(Boolean)&&!missing(s).length&&d(p,station)<32){
+   if(s.guardian==='waiting'&&s.claimed&&s.solved.every(Boolean)&&!missing(s).length&&(s.seats?alive(s,0).some(v=>s.seats.includes(v.id)&&d(v,station)<32):d(p,station)<32)){
      s.guardian='attacking';const b=s.units[33];b.hp=b.max;b.think=0;
      s.waypoint=null;emit(s,'roar','Hollow King at the bridge! Protect the track.')
    }
@@ -2053,7 +2306,7 @@ const Frost=(()=>{
      a.crouch=a.guard=a.running=false;a.vx=a.vz=a.vy=0;
      emit(s,'tick','Lookout · E descends from the deck');return true
    }
-   if(c.kind==='horse'){s.bond=true;s.mounted=true;s.waypoint=null;emit(s,'take','Horse joined · J to dismount or call');return true}
+   if(c.kind==='horse'){if(s.seats)s.rider=s.player;s.bond=true;s.mounted=true;s.waypoint=null;emit(s,'take','Horse joined · J to dismount or call');return true}
    if(c.kind==='dog'){s.dog=true;s.waypoint=null;emit(s,'take','Shepherd joined · guiding to your marker');return true}
    if(c.kind==='key'){s.key=true;s.waypoint=null;emit(s,'claim','Station key found. Follow the rail marker.');return true}
    if(c.kind==='take'){
@@ -2125,7 +2378,8 @@ const Frost=(()=>{
      s.stock[k]--;emit(s,'take',k==='food'?'Rations · +30 health':'Canteen · thirst restored')
    }
    if(k==='mount'&&s.bond&&!hero(s).y&&!hero(s).climb&&!hero(s).dash){
-     const p=hero(s);s.mounted=!s.mounted;p.crouch=false;p.y=0;p.vy=0;emit(s,'tick',s.mounted?'Mounted':'On foot')
+     if(s.seats&&s.rider>=0&&s.rider!==s.player)return deny(s,'The horse already has a rider.');
+     const p=hero(s);s.mounted=!s.mounted;if(s.seats)s.rider=s.mounted?p.id:-1;p.crouch=false;p.y=0;p.vy=0;emit(s,'tick',s.mounted?'Mounted':'On foot')
    }
    if(k==='crew'){
      s.order=(s.order+1)%orders.length;s.hold={x:hero(s).x,z:hero(s).z};
@@ -2202,6 +2456,17 @@ const Frost=(()=>{
    if(!s.stamina)s.winded=true;
    if(s.stamina>21)s.winded=false
  }
+ function humanStep(s,a,input,dt,boost){
+   traversal(s,a,input,dt,boost);
+   const yaw=input.yaw||0;
+   a.hidden=conceal(a)&&!a.noise;
+   if(s.mounted){a.crouch=false;a.hidden=false}
+   if(input.aim){a.aim=.08;a.angle=yaw}
+   if(input.fire&&!a.cd&&!a.guard&&!a.dash&&!a.climb){
+     const target=lock(s,yaw,input.assist?1.02:input.aim?.17:.30,input.aim&&!input.assist?input.tilt:null);
+     attack(s,a,target,yaw)
+   }
+ }
  function step(s,dt,input={}){
    if(s.phase==='ended'||dt<=0)return;
    s.time=min(duration,s.time+dt);s.front=ice(s.time);
@@ -2220,9 +2485,11 @@ const Frost=(()=>{
    if(lost){end(s,false,'The ice sealed a train part inside a locker.');return}
    if(cutoff.z<=s.front){end(s,false,cutoff.name+' froze before you could get through.');return}
    const p=hero(s),boost=input.boost&&!s.winded&&!p.crouch&&s.stamina>0&&s.thirst>15;
-   worldStep(s,p,dt);s.drink=max(0,s.drink-dt);
-   s.scan=max(0,s.scan-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(boost?.21:.155));
-   if(!s.hunger||!s.thirst)hurt(s,p,dt*2,null,'Out of rations in the jungle.');
+   worldStep(s,p,dt);s.scan=max(0,s.scan-dt);
+   if(!s.seats){
+     s.drink=max(0,s.drink-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(boost?.21:.155));
+     if(!s.hunger||!s.thirst)hurt(s,p,dt*2,null,'Out of rations in the jungle.')
+   }
    for(const a of s.units){
      if(a.hp<=0||a.waiting)continue;
      for(const k of ['dash','dodgeCD','parry','stun','rest','noise','seen','fire','red','aim','alert','cd','think','repath'])if(a[k]>0)a[k]=max(0,a[k]-dt);
@@ -2234,19 +2501,20 @@ const Frost=(()=>{
      if(a.z<s.front)hurt(s,a,dt*(a.team===0?(s.stock.coat?3.3:8):10),null,'The freeze overtook your crew.');
      if(!a.hp||s.phase==='ended')continue;
      if(a.stun){a.moving=false;continue}
-     if(a!==p){
+     if(s.seats&&s.seats.includes(a.id)){
+       pilot(s,a.id);
+       const cmd=s.pilots[a.id]||{},run=cmd.boost&&!s.winded&&!a.crouch&&s.stamina>0&&s.thirst>15;
+       s.drink=max(0,s.drink-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(run?.21:.155));
+       if(!s.hunger||!s.thirst)hurt(s,a,dt*2,null,'Out of rations in the jungle.');
+       if(a.hp)humanStep(s,a,cmd,dt,run);
+       if(cmd.jump||cmd.dodge)s.pilots[a.id]={...cmd,jump:false,dodge:false};
+       pilot(s,s.lead);continue
+     }
+     if(s.seats||a!==p){
        bot(s,a,dt);if(a.team>0&&d(a,p)<45&&visible(p,a))a.seen=max(a.seen,.45);
        continue
      }
-     traversal(s,a,input,dt,boost);
-     const yaw=input.yaw||0;
-     a.hidden=conceal(a)&&!a.noise;
-     if(s.mounted){a.crouch=false;a.hidden=false}
-     if(input.aim){a.aim=.08;a.angle=yaw}
-     if(input.fire&&!a.cd&&!a.guard&&!a.dash&&!a.climb){
-       const target=lock(s,yaw,input.assist?1.02:input.aim?.17:.30,input.aim&&!input.assist?input.tilt:null);
-       attack(s,a,target,yaw)
-     }
+     humanStep(s,a,input,dt,boost);
    }
    if(s.chapter<4&&!s.ready)progress(s)
  }
@@ -2263,7 +2531,7 @@ const Frost=(()=>{
      s.front=ice(s.time);return s
    }catch{return null}
  }
- return {equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,turn,diff,context,interact,use,solve,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour}
+ return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,turn,diff,context,interact,use,solve,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Frost;
 
@@ -2463,7 +2731,17 @@ function sunhavenMaterials(T,K){
  K.pitch=fieldMat('earth',22,17,0x9aaf83);K.strip=fieldMat('rock',1,5,0xbdb896);
  const coarse=maps.wallN;coarse.repeat.set(2.5,2.5);
  const {cloth,stone,wood,landscape}=K.surfaces;
- Object.assign(cloth,{roughness:.96,normalMap:coarse,normalScale:new T.Vector2(.29,.29)});
+ const weave=K.canvasMap(256,256,(ctx,w,h)=>{
+   const r=K.rng(684);ctx.fillStyle='#eae7e1';ctx.fillRect(0,0,w,h);
+   for(let i=0;i<6500;i++){
+     const x=r()*w,y=r()*h;
+     ctx.fillStyle=i%4?'#ffffff40':'#3027163e';
+     ctx.fillRect(x,y,1+r()*1.35,1+r()*4)
+   }
+   for(let j=0;j<h;j+=5){ctx.fillStyle='#24242212';ctx.fillRect(0,j,w,1)}
+ });
+ weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(1.5,1.5);weave.anisotropy=4;
+ Object.assign(cloth,{map:weave,roughness:.91,normalMap:coarse,normalScale:new T.Vector2(.29,.29)});
  Object.assign(stone,{map:maps.wall,normalMap:coarse,normalScale:new T.Vector2(.53,.53)});
  Object.assign(wood,{normalMap:maps.pineN,normalScale:new T.Vector2(.38,.38)});
  Object.assign(landscape,{flatShading:false,map:maps.rock,normalMap:maps.rockN,normalScale:new T.Vector2(.85,.85)});
@@ -2485,6 +2763,12 @@ function sunhavenMaterials(T,K){
    if(axis==='x')idx.reverse();
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+   // Match the normals across the texture seam on each circular cross-section.
+   const normals=g.getAttribute('normal'),N=new T.Vector3(),M=new T.Vector3();
+   for(let i=0;i<p.length/3;i+=n+1){
+     N.fromBufferAttribute(normals,i).add(M.fromBufferAttribute(normals,i+n)).normalize();
+     for(const k of [i,i+n])normals.setXYZ(k,N.x,N.y,N.z)
+   }
    return K.part(parent,g,color,0,0,0,1,1,1,surface)
  };
  K.contact=(g,w,d)=>{
@@ -2502,7 +2786,7 @@ function mountainCast(T,K){
    const id=variant++,root=piece(parent,'Survivor'),ch=piece(root,'chest'),head=piece(ch,'head',.024,.548,0);
    const fabric=kit.coat,skin=[0xa67051,0xbb8663,0x86553e,0x99644b,0xbf9072][id%5],hair=[0x191818,0x241c18,0x342b24][id%3],trouser=[0x292d31,0x363933,0x3e3934][id%3];
    const r=K.rng(id*67+937);
-   root.userData.alpine=true;
+   root.userData.alpine=true;root.userData.stance=kit.lab?.035:.108+.036*sin(id*83);
    S(ch,fabric,[[kit.lab?-.31:-.17,.181,.233,-.013],[-.098,.162,.218],[-.04,.17,.21],[.042,.141,.191],[.083,.151,.182],[.15,.14,.181],[.18,.146,.185],[.198,.151,.189],[.222,.144,.19],[.306,.15,.199,.008],[.394,.142,.232,.008],[.448,.119,.216],[.483,.105,.158],[.5,.08,.117]],24,'y',.042);
    for(const k of [-1,1]){
      if(!kit.lab){
@@ -2519,8 +2803,13 @@ function mountainCast(T,K){
    for(let b=0;b<6;b++)orb(ch,0x61584a,.159,.128+b*.05,.015,.008,.008,.008,'steel');
    S(ch,skin,[[.447,.081,.069],[.556,.07,.064,.008],[.621,.066,.063,.019]]);
    S(ch,kit.lab?fabric:0x373733,[[.387,.156,.175],[.45,.142,.169],[.503,.141,.156,-.014],[.545,.112,.135,-.018]],22,'y',.085);
-   piece(ch,'scarf',0,.49,0);
-   S(head,skin,[[.002,.04,.042,.085],[.018,.092,.075,.032],[.048,.126,.102,.005],[.122,.149,.122],[.146,.151,.126],[.182,.143,.119],[.212,.154,.123,-.005],[.262,.149,.124,-.008],[.313,.124,.108,-.011],[.351,.072,.067,-.015],[.362,.016,.021]],24);
+   const scarf=piece(ch,'scarf',0,.49,0);
+   if(!kit.lab){
+     const color=[0x5b4638,0x483c39,0x514b40,0x3a4244][id%4];
+     S(scarf,color,[[-.063,.137,.17,.015],[-.04,.152,.18,.012],[-.026,.146,.176,.011],[-.006,.151,.175],[.009,.141,.172],[.026,.151,.159,-.01],[.055,.135,.153,-.013],[.081,.13,.142,-.016]],24,'y',.055);
+     S(scarf,color,[[-.245,.022,.043,.164,-.047],[-.216,.024,.047,.164,-.052],[-.075,.034,.049,.149,-.085],[-.033,.032,.053,.122,-.101]],12,'y',.07);bake(scarf)
+   }
+   S(head,skin,[[.002,.039,.042,.082],[.018,.092,.069,.035],[.048,.122,.096,.009],[.074,.138,.102,.006],[.109,.144,.114],[.137,.15,.124],[.156,.147,.126],[.176,.139,.123],[.186,.139,.122],[.202,.151,.125],[.212,.152,.123,-.005],[.262,.149,.124,-.008],[.313,.124,.108,-.011],[.351,.072,.067,-.015],[.362,.016,.021]],24);
    S(head,skin,[[.103,.019,.024,.147],[.122,.034,.021,.155],[.141,.021,.014,.159],[.194,.009,.011,.143]],10);
    const eyes=piece(head,'eyes',0,.177,0);
    piece(head,'brows');piece(head,'smile');
@@ -2529,7 +2818,10 @@ function mountainCast(T,K){
      orb(eyes,0x281e1b,.14,0,.054*k,.008,.022,.029,'cloth');
      orb(eyes,0xaf9b83,.143,.001,.054*k,.005,.013,.022,'cloth');
      orb(eyes,black,.148,0,.051*k,.004,.019,.01,'cloth');
-     seam(head,hair,[.154,.198,.023*k],[.124,.206,.089*k],.009);
+     seam(head,hair,[.146,.198,.023*k],[.131,.206,.065*k],.006);
+     seam(head,hair,[.131,.206,.065*k],[.105,.198,.091*k],.0048);
+     orb(head,0x624739,.162,.115,k*.013,.009,.004,.006,'cloth');
+     orb(head,0x754d3d,.15,.068,k*.017,.003,.004,.019,'cloth');
      seam(head,hair,[.028,.121,.112*k],[.049,.234,.111*k],.016);
      if(beard)seam(head,hair,[.146,.086,.003*k],[.129,.067,.05*k],.011)
    }
@@ -2537,11 +2829,20 @@ function mountainCast(T,K){
    if(beard)S(head,hair,[[-.018,.035,.051,.08],[.002,.096,.08,.036],[.032,.122,.105,.013],[.051,.119,.106,.009]],18,'y',.057);
    S(head,hair,[[.084,.056,.089,-.086],[.178,.105,.125,-.056],[.241,.147,.134,-.017],[.302,.15,.126,-.007],[.353,.112,.116,-.01],[.373,.061,.059]],20,'y',.048);
    if(kit.lab||id%5===1)S(head,kit.lab?0xb8b8ad:0x3d403e,[[.222,.174,.142,-.012],[.271,.182,.146,-.012],[.363,.142,.125],[.392,.069,.067]],18,'y',.046);
-   else for(let i=0;i<63;i++){
-     const a=r()*PI*2,v=r(),m=orb(head,hair,.143*cos(a)*v,.373-v*v*(.104+.032*sin(a)),.116*sin(a)*v,.052,.024+r()*.023,.025,'cloth');
+   else for(let i=0;i<28;i++){
+     const a=r()*PI*2,v=r(),m=orb(head,hair,.143*cos(a)*v,.363-v*v*(.114+.024*sin(a)),.113*sin(a)*v,.065,.018+r()*.015,.032,'cloth');
      m.rotation.set(r()*.64,r()*1.1,.22+cos(a)*-.56)
    }
    bake(eyes);bake(head);bake(ch);
+   for(const mesh of head.children)if(mesh.isMesh){
+     const {position:q,color:paint}=mesh.geometry.attributes;
+     for(let j=0;j<q.count;j++){
+       const y=q.getY(j),x=q.getX(j);
+       const cheek=Math.exp(-((y-.18)**2)/.00035),stubble=Math.max(0,1-y*14);
+       const f=x>.06?1-.31*cheek-.34*stubble:.89;
+       paint.setXYZ(j,paint.getX(j)*f,paint.getY(j)*f,paint.getZ(j)*f)
+     }
+   }
    for(let j=0;j<2;j++){
      const k=j?1:-1,upper=piece(root,'sleeve'+j),lower=piece(root,'cuff'+j),palm=piece(root,'hand'+j);
      const thigh=piece(root,'thigh'+j),boot=piece(root,'boot'+j),shin=piece(root,'shin'+j);
@@ -3136,37 +3437,166 @@ const FrostStory=(()=>{
 
 </script>
 <script>
+// Continuous ring mesh for the river snake and the crocodile's swimming tail.
+// Local +X is forward. Each cross-section faces along the centreline.
+function wetlandAnimal(T,K,parent,type){
+ const {group,orb,bake,cyl,bar,section:S}=K,{PI,sin,cos,sqrt,abs,max,min,hypot}=Math;
+ const a=group(parent),croc=type==='crocodile',frame=group(a),head=group(frame,croc?.93:.32,croc?.075:.015,0),jaw=group(head,.02,-.045,0);
+ const hide=croc?0x4d5342:0x6c6943,light=croc?0x8b8463:0xb29a6b,dark=0x292c26,legs=[];
+ const tube=(g,c,p,q,r)=>bar(g,c,p,q,r,'cloth',8);
+ if(croc){
+   S(frame,hide,[[-1.18,.156,.15],[-1.05,.218,.201],[-.91,.24,.249],[-.64,.29,.317],[-.38,.303,.392],[-.05,.308,.423],[.18,.295,.392],[.48,.31,.368],[.68,.282,.292],[.84,.217,.261],[1.11,.211,.219]],24,'x',.035);
+   S(head,hide,[[-.21,.184,.224],[-.092,.224,.241],[.036,.203,.247],[.159,.186,.227],[.29,.124,.193],[.49,.078,.164,.011],[.71,.067,.116,.01],[.86,.083,.126,.018],[.93,.032,.071]],21,'x',.036);
+   S(jaw,light,[[-.111,.113,.208,-.041],[.121,.11,.21,-.082],[.411,.064,.163,-.073],[.725,.058,.115,-.051],[.87,.039,.101,-.042]],18,'x',.021);
+   for(let i=0;i<18;i++){
+     const x=-1.04+i*.106,r=.286-.081*abs(x);
+     for(let k=-2;k<=2;k++){
+       const u=abs(k)*.41,y=r*(1.111-u*u*.32)+.024*cos(x*4);
+       K.part(frame,new T.OctahedronGeometry(1),i%3===0?0x414635:0x62624d,x,y,k*r*.39,.084,.074,.071,'cloth',.17*k,0,.52)
+     }
+   }
+   for(const side of [-1,1]){
+     orb(head,dark,.827,.088,.067*side,.047,.014,.023,'cloth');
+     for(let i=0;i<17;i++){
+       const x=.17+i*.041,z=side*(.205-.119*(x-.1));
+       cyl(head,0xb7ad8d,x,-.081,z,.014,.056+(i%4===1?.051:.016),'y','cloth',.09,7).rotation.z=PI+.14;
+       if(i%2) cyl(jaw,0xa8a385,x,-.017,z+.004*side,.016,.092,'y','cloth',.08,7)
+     }
+     for(const fore of [-1,1]){
+       const leg=group(frame,fore*.613,-.018,side*.23),bend=fore===1?-.17:.214;
+       tube(leg,hide,[0,0,0],[bend,-.103,.277*side],.099);
+       tube(leg,hide,[bend,-.103,.277*side],[.074,-.28,.383*side],.067);
+       orb(leg,dark,.134,-.295,side*.399,.117,.042,.085,'cloth');
+       for(let j=-2;j<=2;j++)tube(leg,light,[.152,-.31,.398*side],[.281-.03*abs(j),-.303,.399*side+j*.049],.012);
+       bake(leg);legs.push({leg,phase:side*fore})
+     }
+   }
+ }else{
+   S(head,hide,[[-.43,.156,.153],[-.218,.146,.174],[-.086,.134,.201],[.068,.133,.188],[.215,.098,.151],[.336,.065,.124],[.372,.037,.068]],22,'x',.022);
+   S(jaw,light,[[-.13,.038,.164,-.061],[.11,.052,.152,-.061],[.316,.027,.113,-.042]],16,'x');
+   for(const k of [-1,1]){
+     tube(head,dark,[.182,.028,.134*k],[-.148,-.026,.183*k],.032);
+     orb(head,0x1d2018,.318,.048,.072*k,.013,.012,.018,'cloth')
+   }
+ }
+ for(const side of [-1,1]){
+   const x=croc?.141:.139,y=croc?.156:.055,z=(croc?.18:.14)*side;
+   orb(head,hide,x,y,z,.081,.062,.057,'cloth');
+   orb(head,0xaa813b,x+.033,y+.012,z+.031*side,.037,.034,.033,'cloth');
+   orb(head,0x171b17,x+.05,y+.012,z+.059*side,.013,.03,.009,'cloth')
+ }
+ bake(jaw);bake(head);bake(frame);
+ const sections=croc?24:62,rings=17,positions=[],colors=[],indices=[],uv=[];
+ for(let i=0;i<=sections;i++)for(let j=0;j<=rings;j++){
+    const u=i/sections,v=j/rings,y=cos(v*2*PI),spot=cos(u*78+sin(v*8))*cos(v*PI*4);
+    const tone=new T.Color(y<-.5?light:!croc&&spot>.26||croc&&i%4===0?dark:hide);
+    tone.multiplyScalar(.78+.24*y+.14*sin(i*34+j*3));
+    const k=positions.length/3;
+    positions.push(0,0,0);colors.push(tone.r,tone.g,tone.b);uv.push(u*5,v);
+    if(i&&j)indices.push(k-rings-2,k-1,k,k,k-rings-1,k-rings-2)
+ }
+ const g=new T.BufferGeometry(),xyz=new T.Float32BufferAttribute(positions,3);xyz.setUsage(T.DynamicDrawUsage);
+ g.setAttribute('position',xyz);g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);
+ const shell=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:croc?.74:.42,normalMap:K.textures.wallN,normalScale:new T.Vector2(.17,.17),side:T.DoubleSide}));
+ shell.castShadow=shell.receiveShadow=true;shell.frustumCulled=false;a.add(shell);
+ const spine=Array.from({length:sections+1},()=>new T.Vector3());
+ return {a,pose(b,t){
+   const pulse=b.moving?b.step*(croc?3.49:2.65):t*.76;
+   const height=croc?.316:.153,angle=a.rotation.y,c=cos(angle),s=sin(angle);
+   const level=(x,z)=>Frost.clamp(max(.201,Frost.height(a.position.x+x*c+z*s,a.position.z-x*s+z*c))-a.position.y,-.65,.7);
+   frame.position.y=height+level(0,0)+.009*sin(t*2);
+   head.rotation.z=.039*sin(pulse*.74)+b.fire*.85;
+   head.rotation.y=.09*sin(pulse);jaw.rotation.z=-.016-(croc?1.9:3.3)*b.fire;
+   for(const {leg,phase} of legs){leg.rotation.y=b.moving?phase*.59*sin(pulse):0;leg.position.y=-.018+(b.moving?.078*max(0,phase*cos(pulse)):0)}
+   for(let i=0;i<=sections;i++){
+     const u=i/sections,x=croc?-.901-u*1.96:.025-u*3.98;
+     const z=(b.moving?1:.61)*(croc?u*u*.49*sin(4*u-pulse):.38*sin(u*12-pulse)*min(1,u*6));
+     const h=level(x,z)+(croc?height*(1-.83*u):height*(1-.77*u**4));
+     spine[i].set(x,i?spine[i-1].y*.59+h*.41:frame.position.y,z)
+   }
+   for(let i=0;i<=sections;i++){
+     const u=i/sections,p=spine[i],d=spine[min(sections,i+1)],b=spine[max(0,i-1)],x=d.x-b.x,z=d.z-b.z,l=hypot(x,z);
+     const radius=croc?.244*(1-u)**.73+.004:.163*(1-u**3.8)+.005;
+     for(let j=0;j<=rings;j++){
+       const v=2*PI*j/rings,off=radius*sin(v);
+       xyz.setXYZ(i*(rings+1)+j,p.x+off*z/l,p.y+radius*cos(v)*(croc?1.04:.89)+(croc&&i%2&&cos(v)>.88?.058*(1-u):0),p.z-off*x/l)
+     }
+   }
+   xyz.needsUpdate=true;g.computeVertexNormals()
+ }}
+}
+
+</script>
+<script>
 function frostCreatures(T,K,cast,parent,F){
  const {group,bake,bar,orb,cyl,rock,box,halo}=K,{sin,cos,PI,min,max}=Math;
- const base=new Map();
+ const stem=(g,c,a,b,r,end=.34)=>{
+   const u=new T.Vector3(...a),v=new T.Vector3(...b).sub(u);
+   const part=cyl(g,c,0,0,0,r,v.length(),'y','wood',end,8);
+   part.position.copy(u).addScaledVector(v,.5);part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return part
+ };
+ function pitcher(){
+   const a=group(parent),base=group(a),bud=group(a,0,1.44,0),bracts=[];
+   K.section(base,0x34432c,[[-.13,.37,.31],[.17,.211,.198,-.061],[.56,.142,.136,-.164],[.99,.112,.114,-.17],[1.24,.147,.153,-.116],[1.46,.216,.214]],18,'y',.085,'wood');
+   for(let i=0;i<13;i++){
+     const ang=i*2.4,leaf=group(base,0,.096+i*.031,0);leaf.rotation.y=ang;
+     K.section(leaf,i%2?0x354123:0x484d2e,[[.04,.047,.04],[.27,.066,.153,.15],[.66,.043,.186,.28],[.93,.031,.125,.25],[1.19,.017,.068,.12],[1.42,.004,.013,-.04]],10,'x',.064);
+     bake(leaf)
+   }
+   K.section(bud,0x66382f,[[-.46,.112,.119],[-.27,.43,.453],[-.14,.52,.49],[.14,.471,.465],[.34,.41,.427],[.412,.354,.356]],26,'x',.087);
+   orb(bud,0x23191b,.4,0,0,.044,.324,.327,'cloth');
+   for(let i=0;i<12;i++){
+     const ang=i*PI/6,socket=group(bud,.24,.293*cos(ang),.293*sin(ang));socket.rotation.x=ang;
+     const blade=group(socket),l=.84+.15*sin(i*17);
+     K.section(blade,i%2?0x8b4437:0x6c332b,[[0,.091,.089],[.14,.11,.167,.058],[.32,.073,.213,.09],[.45,.052,.181,.087],[l*.76,.051,.139,.093],[l*.93,.027,.066,.152],[l,.006,.008,.21]],12,'y',.08);
+     stem(blade,0xbc8360,[.149,.11,0],[.18,l*.94,0],.013);
+     for(let k=0;k<3;k++)stem(blade,0xdbc7a3,[.044,.02,k*.061-.06],[.321+.045*sin(i),-.071,k*.059-.06],.026);
+     for(let j=0;j<8;j++)orb(blade,0xbd8762,.145,.21+j*.041,.105*sin(j*7+i),.014,.016,.02,'cloth');
+     bake(blade);bracts.push(blade)
+   }
+   const mist=halo(bud,.52,0,0,1.19,.16,0xb1ad63);bake(base);bake(bud);
+   return {a,pose(b,t){
+     const wound=F.clamp(1-b.cd/.98,0,1),ready=b.target>=0,spit=min(1,b.fire*3);
+     bud.rotation.set(.07*sin(t),.071*cos(t*1.8),.35+.084*sin(t*1.85)-.43*spit);
+     bracts.forEach((p,i)=>p.rotation.z=-.49-.22*sin(t*1.2+i*.8)+(ready?.56*wound:0)-.73*spit);
+     mist.material.opacity=.11+(ready?.24*wound:0)+spit*.5
+   }}
+ }
+ function spider(){
+   const a=group(parent),body=group(a),legs=[];
+   orb(body,0x37312c,-.338,.08,0,.473,.35,.337,'cloth');
+   orb(body,0x252827,.172,0,0,.317,.204,.248,'cloth');
+   for(const k of [-1,1]){
+     for(let n=0;n<4;n++){
+       const z=k*(.021+n*.047);
+       orb(body,0x967852,.479-.016*n,.046,z,.021,.026,.018,'brass');
+       stem(body,0x645849,[-.32+n*.081,.411-n*.026,.048*k],[-.49+n*.117,.31-n*.021,.229*k],.031)
+     }
+     stem(body,0xa49276,[.413,-.089,.093*k],[.523,-.24,.057*k],.043);
+     for(let j=0;j<4;j++){
+       const dx=(j-1.5)*.34,leg=group(body,.026+dx*.49,-.044,.157*k),knee=group(leg,dx,.412,.559*k);
+       stem(leg,0x392a24,[0,0,0],[dx,.412,.559*k],.053,.65);
+       stem(knee,0x332a26,[0,0,0],[dx*.38,-.56,.292*k],.054,.52);
+       stem(knee,0x221d1b,[dx*.38,-.56,.292*k],[dx*.59,-.916,.365*k],.029,.15);
+       bake(knee);bake(leg);legs.push({leg,knee,k,j})
+     }
+   }
+   bake(body);K.contact(a,1.96,1.48);
+   return {a,pose(b,t){
+     const travel=b.moving?1:0;body.position.y=.542+.017*sin(4*t);body.rotation.z=-b.fire*.86;
+     for(const {leg,knee,k,j} of legs){
+       const u=b.step*4.6+j*PI+(k<0?PI:0);
+       leg.rotation.y=k*(.09*sin(t+j)+travel*.36*cos(u));
+       knee.rotation.x=-k*travel*.38*max(0,sin(u))
+     }
+   }}
+ }
  function build(type){
+   if(type==='crocodile'||type==='anaconda')return wetlandAnimal(T,K,parent,type);
    if(['horse','bear','lion','tiger','boar'].includes(type))return wildMammal(T,K,parent,type);
-   const a=group(parent),body=group(a),legs=[],chain=[];
-   const horse=type==='horse',big=type==='boss',wood=type==='tree'||big,snake=type==='anaconda',
-    croc=type==='crocodile',spider=type==='spider',bloom=type==='flower',cat=type==='tiger'||type==='lion';
-   const c=({tree:0x413023,spider:0x281d21,tiger:0xac6123,lion:0xb6853b,horse:0x7f4b32,crocodile:0x414f33,anaconda:0x647644,bear:0x513829,boss:0x172d39})[type]||0x422028;
-   const dark=0x221d1b,fang=0xf2dfbe;
-   let Y=wood?1.63:snake?.25:bloom?1.51:horse?1.35:croc?.36:spider?.62:1;
-   if(snake){
-     for(let i=0;i<18;i++){
-       const q=group(a,-i*.21,0,0),size=.255*(1-(i/18)**4);
-       orb(q,i%2?c:0x36492c,0,0,0,size*1.41,size,size,'landscape');
-       for(let k of [-1,1])orb(q,dark,0,size*.66,k*size*.61,.113,size*.23,size*.23,'landscape');
-       bake(q);chain.push(q)
-     }
-     orb(body,c,.07,.05,0,.45,.185,.3,'landscape')
-   }else if(bloom){
-     bar(body,0x294523,[0,0,0],[0,-1.52,0],.128,'wood',8);
-     orb(body,0x822e31,0,0,0,.44,.55,.58,'cloth');
-     orb(body,0x281421,.37,0,0,.18,.43,.46,'cloth');
-     for(let j=0;j<13;j++){
-       const t=j*PI*2/13;
-       const p=orb(body,j%2?0x4d272d:0x873628,.03,.71*cos(t),.71*sin(t),.14,.55,.203,'cloth');p.rotation.x=t;
-       const tooth=cyl(body,fang,.53,.33*cos(t),.33*sin(t),.061,.29,'x','stone',.01,6);tooth.rotation.z=-cos(t)*.62;
-       const leaf=rock(body,0x345133,.68*cos(t),-1.28,.68*sin(t),.95,.13,.22,'landscape');leaf.rotation.y=-t
-     }
-     halo(body,.53,0,0,1.15,.29,0xb2b16e)
-   }else if(wood){
+   if(type==='flower')return pitcher();
+   if(type==='spider')return spider();
+   const a=group(parent),body=group(a),legs=[],big=type==='boss',c=big?0x252f32:0x413023;
      cyl(body,c,0,.15,0,.57,2.63,'y','wood',.59,11);
      for(let i=0;i<10;i++){
        const t=i*.628;
@@ -3181,48 +3611,20 @@ function frostCreatures(T,K,cast,parent,F){
        bake(arm);legs.push({g:arm,side:k})
      }
      if(big)a.scale.setScalar(1.57)
-   }else{
-     const size=horse?1.12:croc?1.45:spider?.76:1;
-     orb(body,c,0,0,0,size,croc?.31:spider?.36:.57,croc?.41:spider?.48:horse?.376:.46,'cloth');
-     if(type==='bear')a.scale.setScalar(1.29);
-     const hx=horse?1.19:spider?.57:croc?1.22:.98,hy=horse?.83:croc?-.04:.13;
-     if(!horse){
-       orb(body,c,hx,hy,0,croc?.77:.41,croc?.225:.38,.372,'cloth');
-       orb(body,croc?c:0x8c6e4b,hx+.29,hy-.105,0,croc?.76:.29,.173,.24,'cloth');
-       orb(body,dark,hx+(croc?.97:.51),hy-.042,0,.071,.064,.14,'cloth')
-     }
-     for(let k of [-1,1]){
-       if(!croc&&!spider&&!horse)orb(body,c,hx-.06,hy+.32,k*.214,.087,.148,.11,'cloth');
-       if(!horse)orb(body,0xe59333,hx+.272,hy+.068,k*.235,.052,.049,.061,'lamp');
-       if(croc||spider)for(let j=0;j<(croc?7:1);j++)cyl(body,fang,hx+.39+.085*j,hy-.236,k*.15,.059,.18,'y','stone',.02,6);
-       if(type==='tiger')for(let j=0;j<7;j++)bar(body,dark,[-.69+.195*j,.438,.2*k],[-.56+.209*j,.13,.44*k],.058,'cloth');
-       for(let j=0;j<(spider?4:2);j++){
-         const x=spider?j*.31-.48:j?-.62:.62;
-         const g=group(body,x,-.12,k*.224);
-         if(spider){
-           bar(g,dark,[0,0,0],[x,.5,.72*k],.06,'wood');bar(g,dark,[x,.5,.72*k],[1.4*x,-.5,1.07*k],.048,'wood')
-         }else{
-           const len=Y-.15;
-           bar(g,c,[0,0,0],[.094,-len*.59,.06*k],horse?.115:.14,'cloth');
-           bar(g,c,[.094,-len*.59,.06*k],[0,-len,.099*k],horse?.076:.11,'cloth');
-           orb(g,dark,.05,-len,.09*k,.17,.089,.124,'cloth')
-         }
-         bake(g);legs.push({g,side:k*(j%2?1:-1)})
-       }
-     }
-     if(!spider&&type!=='bear'){
-       const tail=group(body,-.88,0,0);
-       if(horse)for(let i=-2;i<=2;i++)orb(tail,dark,-.39,-.314,i*.033,.147,.644,.066,'cloth',-.41);
-       else bar(tail,c,[0,0,0],[croc?-1.54:-.67,-.17,0],croc?.2:.065,'cloth');bake(tail);chain.push(tail)
-     }
+   for(let i=0;i<12;i++){
+     const u=i*PI/6,dx=cos(u),dz=sin(u);
+     const mid=[dx*.6,-1.29,dz*.59];
+     stem(body,c,[dx*.31,-.63,dz*.3],mid,.176,.46);
+     stem(body,0x493934,mid,[dx*(1.03+.22*sin(i)),-1.68,dz*.92],.096,.14);
+     const tip=[dx*1.12,1.75+.58*sin(i*2.13),dz*1.03];
+     for(let k=0;k<3;k++)stem(body,0x493832,tip,[tip[0]+dx*(.36+.26*k),tip[1]+.61*cos(i*4+k),tip[2]+.36*sin(i+k*2)],.052)
    }
-   if(wood||snake)for(let side of [-1,1])orb(body,0xfbc750,wood?.47:.35,wood?.77:.13,side*.147,.064,.049,.074,'lamp');
-   bake(body);
+   for(const side of [-1,1])orb(body,0xbd783e,.408,.75,side*.119,.063,.028,.042,'lamp');
+   bake(body);K.contact(a,2.15,1.89);
    return {a,pose(b,t){
-     const u=b.moving?sin(b.step*(horse?2.36:3.94)):0;
-     body.position.y=Y+.035*sin(t*3+b.id)+abs(u)*.066;body.rotation.z=-b.fire*(wood?.65:1.11);
-     legs.forEach(({g,side})=>g.rotation.z=u*.56*side+(wood?b.fire*2:0));
-     chain.forEach((g,i)=>{if(snake){g.position.z=sin(3*t-i*.67)*i*.027;g.position.y=.26+.028*sin(t*3+i)}else g.rotation.y=.56*sin(t*3)})
+     const u=b.moving?sin(b.step*3.94):0;
+     body.position.y=1.63+.035*sin(t*3+b.id)+Math.abs(u)*.066;body.rotation.z=-b.fire*.65;
+     legs.forEach(({g,side})=>g.rotation.z=u*.56*side+b.fire*2)
    }}
  }
  const horse=build('horse'),dog=cast.dog(parent),balls=[],key=group(parent);
@@ -3246,13 +3648,14 @@ function frostCreatures(T,K,cast,parent,F){
    };
    const H=q=>max(.42,F.height(q.x,q.z));
    key.visible=s.chapter===4&&!s.key;key.position.set(s.keyPoint.x,H(s.keyPoint)+1.05,s.keyPoint.z);key.rotation.y=t;
-   const m=s.mounted,near=s.bond?F.around(p,2.7,p.angle-2.64):s.horse,h=m?p:near;
+   const lead=s.seats?s.units[s.lead]:p,owner=s.seats&&s.rider>=0?s.units[s.rider]:lead;
+   const m=s.seats?s.rider>=0:s.mounted,near=s.bond?F.around(owner,2.7,owner.angle-2.64):s.horse,h=m?owner:near;
    horse.a.visible=F.d(h,p)<65;
-   const stride=follow(horse.a,h,s.bond?p.angle:1.71,m||!s.bond,13);
+   const stride=follow(horse.a,h,s.bond?owner.angle:1.71,m||!s.bond,13);
    horseStep+=stride;
    bob=horse.pose({step:horseStep,moving:s.bond&&stride>.002,fire:0},t,true);
-   const target=F.route(s),a=F.turn(p,target);
-   const q=s.dog?F.around(p,3.13,a+.39):s.hound;
+   const target=s.seats?F.route({...s,player:s.lead,waypoint:null}):F.route(s),a=F.turn(lead,target);
+   const q=s.dog?F.around(lead,3.13,a+.39):s.hound;
    dog.visible=F.d(p,q)<53;
    const paws=follow(dog,q,a,!s.dog,16);
    dogStep+=paws;
@@ -3337,12 +3740,17 @@ function jungleWorld(T,K,F,scene,cam){
        vec2 landUV=posWorld.xz*.193;
        vec3 packColor=texture2D(snowSheet,landUV).rgb;
        vec3 soilColor=texture2D(forestBed,landUV*1.39).rgb;
-       float slush=smoothstep(.23,.78,powder*cap+.08*r+.05*chip+.14*(packColor.r-.5));
+       float ridgeWave=sin(6.4*posWorld.x+2.28*posWorld.z+1.54*r);
+       float windPack=.044*ridgeWave+.18*sin(.42*posWorld.z+.67*posWorld.x+.7*r);
+       float slush=smoothstep(.27,.65,powder*cap+.08*r+.05*chip+.14*(packColor.r-.5)+windPack);
+       slush=max(slush,.95*chill);
        float track=abs(posWorld.x-8.*sin((posWorld.z+105.)*.044));
        float margin=1.-smoothstep(.04,.41,abs(track-1.14+.11*r));
        float ao=texture2D(contactShade,vec2(.5)+posWorld.xz*vec2(1.,-1.)/768.).r;
-       vec3 soil=soilColor*(1.12+2.7*diffuseColor.rgb)+diffuseColor.rgb*.14;
+       vec3 soil=soilColor*(.75+1.96*diffuseColor.rgb)+diffuseColor.rgb*.067;
+       soil=mix(soil,soil*vec3(.32,.39,.47),smoothstep(120.,221.,-posWorld.z));
        vec3 newSnow=mix(vec3(.20,.275,.34),min(vec3(.95),packColor*vec3(1.,1.052,1.12)),.52+.37*drift);
+       newSnow*=.931+.033*ridgeWave+.036*drift;
        diffuseColor.rgb=mix(soil,newSnow,slush);
        diffuseColor.rgb*=mix(vec3(.12,.205,.29),vec3(1.),ao);
        diffuseColor.rgb*=1.-.51*margin*(.91-.34*chill)*drift;
@@ -3397,10 +3805,13 @@ function jungleWorld(T,K,F,scene,cam){
  terrainTex.wrapS=terrainTex.wrapT=T.RepeatWrapping;terrainTex.anisotropy=4;
  const floorMat=frozen(new T.MeshStandardMaterial({vertexColors:true,roughness:.94,map:terrainTex,normalMap:K.textures.earthN,normalScale:new T.Vector2(.57,.57)}),false,false,true);
  const chunks=[];
+ // Sample the same valley grid as the land mesh for shoals and reflected ridge lines.
+ const elevations=new Uint8Array(617*485);
  for(let ix=-7;ix<7;ix++)for(let iz=-7;iz<4;iz++){
    const p=[],cols=[],idx=[],uv=[],n=44;
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
      const x=60*(ix+i/n),z=60*(iz+j/n),y=h(x,z),k=j*(n+1)+i;
+     elevations[(44*(iz+7)+j)*617+44*(ix+7)+i]=F.clamp(Math.round((y+2)*15),0,255);
      const lush=.5+.26*sin(x*.38+z*.31)+.15*cos(z*.92)+.05*sin(x*2)+.17*r();
      const ground=C(0x192c27).lerp(C(0x798251),lush);
      ground.lerp(C(0x725a42),F.clamp(2.95-F.road(x,z)+r()*.72,0,1)*.9);
@@ -3412,35 +3823,63 @@ function jungleWorld(T,K,F,scene,cam){
    const obj=mesh(scene,geo(p,cols,idx,uv),floorMat);obj.receiveShadow=true;
    chunks.push({obj,x:ix*60+30,z:iz*60+30,radius:238})
  }
+ const bed=new T.DataTexture(elevations,617,485,T.RedFormat);
+ bed.magFilter=bed.minFilter=T.LinearFilter;bed.needsUpdate=true;
  const water=mesh(scene,new T.PlaneGeometry(860,960,176,200),new T.ShaderMaterial({
-   uniforms:{clock,ice,field:{value:field}},vertexShader:`uniform float clock,ice; varying vec3 P;
+   uniforms:{clock,ice,field:{value:field},shore:{value:bed},cover:{value:shade},details:clouds},vertexShader:`uniform float clock,ice; varying vec3 P;
    void main(){
      P=(modelMatrix*vec4(position,1.)).xyz;
      float sea=smoothstep(176.,202.,P.z)*smoothstep(-1.,2.,P.z-ice);
      P.y+=sea*(.21*sin(P.x*.39+P.z*.12-clock*1.4)+.14*sin(P.z*.48+clock*.89));
      gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
    }`,
-   fragmentShader:`uniform float clock,ice; uniform sampler2D field; varying vec3 P;
+   fragmentShader:`uniform float clock,ice;uniform sampler2D field,shore,cover;uniform bool details;varying vec3 P;
+   float bedAt(vec2 p){return texture2D(shore,((p+420.)*(44./60.)+.5)/vec2(617.,485.)).r*17.-2.;}
+   float noiseAt(vec2 p){return texture2D(field,p/128.).g;}
    void main(){
-    vec2 p=P.xz;
-    float t=clock*.22;
-    float n=texture2D(field,(p*vec2(.81,3.7)+vec2(-t*3.,t))/128.).x;
-    float w=texture2D(field,(p*vec2(.44,1.6)+vec2(1.,-t*2.))/128.).x;
-    vec3 eye=normalize(cameraPosition-P);
-    float fres=pow(1.-abs(eye.y),4.);
-    vec3 c=mix(vec3(.058,.193,.241),vec3(.16,.55,.51),.4*n+.6*w);
-    c=mix(c,vec3(.65,.88,.94),fres*.64);
-    float ripple=sin(p.y*2.7+p.x*.29+n*2.2-t*4.)*.5+.5;
-    float glitter=smoothstep(1.4,1.85,n+w)*(.46+.54*ripple);
-    c+=glitter*vec3(.58,.7,.65)+.1*ripple*w;
-    c+=vec3(1.,.81,.54)*pow(max(0.,dot(eye,normalize(vec3(-.6,.31,-.7)))),12.)*glitter;
-    vec2 v=fract(p*1.83+vec2(n,w)*.26)-.5;
-    float gas=1.-smoothstep(.011,.043,length(v));
-    float crack=1.-smoothstep(.0,.033,abs(sin(p.x*1.82+.61*sin(9.*p.y)+n*1.42)+cos(p.y*2.54)));
-    vec3 blackIce=mix(vec3(.045,.117,.171),vec3(.52,.67,.76),fres*.89+.18*n)+crack*.32+gas*.43;
-    blackIce+=smoothstep(.88,1.,ripple)*w*.115;
-    c=mix(c,blackIce,max(smoothstep(191.,303.,-P.z),smoothstep(-4.,3.,ice-P.z)));
-    gl_FragColor=vec4(mix(c,vec3(.84,.925,.94),smoothstep(78.,247.,distance(cameraPosition,P))),1.);
+     vec2 p=P.xz;
+     float deep=max(0.,P.y-bedAt(p)),dist=distance(P,cameraPosition);
+     float frost=max(smoothstep(184.,255.,-P.z),smoothstep(-5.,1.,ice-P.z));
+     float t=clock*.36;
+     float n=noiseAt(p*1.92+vec2(t,-t)),w=noiseAt(p*.63+vec2(0.,t*.64));
+     float grains=noiseAt(p*46.);
+     float edge=1.-smoothstep(.025,.49,deep+.14*(grains-.44));
+     vec2 waves=vec2(n-.5,w-.5)+.39*vec2(sin(p.y*6.+p.x*1.8+3.*n+t*2.),sin(p.x*2.+p.y*5.4-2.*t+3.*w));
+     vec3 N=normalize(vec3(waves.x*.099,1.,waves.y*.14));
+     vec3 normalIce=normalize(vec3(.014*(grains-.5),1.,.021*(noiseAt(p*8.)-.5)));
+     vec3 normalView=normalize(mix(N,normalIce,frost));
+     vec3 eye=normalize(cameraPosition-P),dir=reflect(-eye,normalView);
+     float fres=.038+.94*pow(1.-max(0.,dot(eye,normalView)),4.1);
+     vec3 sky=mix(vec3(.73,.77,.79),vec3(.26,.40,.52),smoothstep(0.,.64,dir.y));
+     float occlusion=0.;
+     if(details&&dist<90.){
+       for(int i=1;i<=9;i++){
+         float range=float(i*i)*.69;
+         vec2 q=p+dir.xz*range;
+         float y=P.y+max(.04,dir.y)*range;
+         float branch=1.-texture2D(cover,.5+q*vec2(1.,-1.)/768.).r;
+         float height=bedAt(q)+branch*15.;
+         occlusion=max(occlusion,smoothstep(-.42,1.3,height-y)*(1.-range*.009));
+       }
+     }
+     sky=mix(sky,vec3(.094,.146,.159),occlusion*(1.-smoothstep(55.,90.,dist)));
+     vec3 c=mix(vec3(.28,.346,.296),vec3(.046,.173,.203),smoothstep(0.,.95,deep));
+     c+=vec3(.054,.066,.059)*(n+w-.83);
+     c=mix(c,sky,.23+.73*fres);
+     vec2 cell=p*1.23+vec2(.16*sin(p.y*2.),.13*cos(p.x*1.83))+.08*vec2(noiseAt(p*11.),grains);
+     vec2 seed=floor(cell);
+     vec2 bubble=fract(cell)-.3-.43*texture2D(field,(seed+.5)/128.).rg;
+     float gas=(1.-smoothstep(.006,.031,length(bubble)))*step(.68,noiseAt(seed));
+     float ridge=abs(sin(cell.x*1.32+1.64*noiseAt(p*.47))+cos(cell.y*1.48));
+     float crack=(1.-smoothstep(0.,.026,ridge))*(.25+.7*noiseAt(p*.71));
+     float scratches=step(.986,sin(p.x*169.+p.y*17.+noiseAt(p*2.)))*smoothstep(.73,.96,grains);
+     vec3 dark=mix(vec3(.035,.079,.109),sky,.11+.79*fres);
+     dark+=vec3(.71,.81,.85)*(gas*.71+crack*.32+scratches*.31);
+     c=mix(c,dark,frost);
+     c=mix(c,vec3(.76,.816,.835),edge*(.2+.64*frost)*(.4+.64*grains));
+     vec3 L=normalize(vec3(-.61,.43,.72));
+     c+=vec3(1.,.81,.54)*pow(max(0.,dot(dir,L)),132.)*1.4;
+     gl_FragColor=vec4(mix(c,vec3(.57,.65,.71),1.-exp(-dist*dist*.000089)),1.);
    }`
  }));
  water.rotation.x=-PI/2;water.position.set(0,.38,72);
@@ -3558,6 +3997,20 @@ function jungleWorld(T,K,F,scene,cam){
    const y=h(x,z);
    add('bush',crown,x,y+.61*size,z,1.75*size,1.18*size,1.6*size,z<-140?0x475143:0x475f35,0,0,0,canopyMat);
    add('shrub',shrub,x,y+.33*size,z,size,size,size,0xffffff,r()*tau,0,0,plantMat,63)
+ }
+ // Thin broken stems and needles clump around shelter and the edge of the trail.
+ const floorRandom=K.rng(29119);
+ const rush=plant(14,.29,.009,.39,.79,[0x948567,0x84775b,0x776343,0x5c503e],false);
+ for(const anchor of [...F.trees,...F.rocks,...F.bushes]){
+   const a=floorRandom()*tau;
+   for(let i=0;i<9;i++){
+     const u=a+floorRandom()*3.4,rad=.86+floorRandom()*2.92,x=anchor.x+rad*cos(u),z=anchor.z+rad*sin(u);
+     const y=h(x,z);if(y<.36||F.road(x,z)<1.67)continue;
+     const size=.5+floorRandom()*1.15;
+     if(i===2||i===6)add('scree',ball,x,y-.063,z,.27*size,.21*size,.16*size,0x706962,u,.23,.12,slateMat,34);
+     else if(z<-132||i%2===0)add('rush',rush,x,y-.025,z,size,size,size,0xcfc6b8,u,.01,.18,plantMat,33);
+     else add('young',fern,x,y-.04,z,.45*size,.54*size,.48*size,0x96ad88,u,.04,.19,plantMat,32)
+   }
  }
  for(let i=0;i<40900;i++){
    const x=r()*722-361,z=r()*552-364,y=h(x,z);
@@ -3997,7 +4450,7 @@ function frostView(canvas){
      root.visible=!b.waiting&&(ride?b.team===0&&b.hp>0:(b.hp>0||s.time-b.dead<1.1)&&F.d(b,p)<(human?79:60)&&
        (b.team<=0||!b.hidden||F.d(b,p)<4)&&(!close||id!==s.player));
      if(!root.visible)continue;
-     const x=b.x,z=b.z,mounted=s.mounted&&b===p;
+     const x=b.x,z=b.z,mounted=s.seats?s.rider===id:s.mounted&&b===p;
      if(human)o.hood.visible=b.team===0&&(s.stock.coat>0||ride);
      if(ride){
        root.position.set(10.81,4.4,focus.z-2.68-id*1.76);
@@ -4032,6 +4485,405 @@ function frostView(canvas){
 
 </script>
 <script>
+// Authoritative cooperative game. Only the host advances the clock, AI and inventory.
+const CedarSync=(()=>{
+ const F=typeof module!=='undefined'&&module.exports?require('./sim.js'):Frost;
+ const fields='time phase front earned ready shots read chapter key guardian route bond dog alarm stock parts solved order claimed kills beasts ride speed heat engine scan transition seats lead rider win reason'.split(' ');
+ const motion='x z y angle step hp pages moving running hidden waiting target seen red fire noise cd reload guard crouch aim gun mag ammo dash dodgeCD dead venom perch climb stun state'.split(' ');
+ const compact=x=>typeof x==='number'?Math.round(x*1000)/1000:x;
+ const valid=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
+ const axis=v=>Number.isFinite(v)?F.clamp(v,-1,1):0;
+ const button=/^(Digit[1234]|Key[CERTGJ]|ShiftLeft|ShiftRight|stand|try[012]|fit[012]|put[0-7]|get[0-7]|depart)$/;
+ function input(s,seat,v){
+   const id=s.seats[seat];
+   if(!valid(id,3)||!s.units[id].hp||!v||typeof v!=='object')return;
+   const prev=s.pilots[id],cmd={x:axis(v.x),f:axis(v.f),yaw:Number.isFinite(v.yaw)?Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw)):0,tilt:axis(v.tilt)};
+   for(const key of ['aim','guard','fire','assist','boost','jump','dodge'])cmd[key]=v[key]===true;
+   cmd.jump||=!!prev.jump;cmd.dodge||=!!prev.dodge;
+   s.pilots[id]=cmd
+ }
+ function action(s,seat,key,i){
+   const id=s.seats[seat];
+   if(!valid(id,3)||!s.units[id].hp||s.phase!=='field'||typeof key!=='string'||!button.test(key))return;
+   const p=s.units[id],n=Number(key.slice(-1)),index=valid(i,Math.max(F.huts.length,3))?i:-1;
+   F.pilot(s,id);
+   try{
+     if(key==='KeyE')return F.interact(s);
+     if(key==='KeyC'&&!s.mounted)p.crouch=!p.crouch;
+     if(key.startsWith('Shift')||key==='stand')p.crouch=false;
+     if(key==='Digit1'||key==='Digit2')F.equip(s,key==='Digit2');
+     if(key==='KeyR')F.reload(s);
+     const use={KeyJ:'mount',Digit3:'food',Digit4:'water',KeyG:'crew',KeyT:'scan'}[key];
+     if(use)F.use(s,use);
+     if(key.startsWith('try')&&valid(index,3))return F.solve(s,index,n);
+     if(key.startsWith('fit'))return F.install(s,n);
+     if(key==='depart')return F.depart(s);
+     if(key.startsWith('put')||key.startsWith('get'))return F.stash(s,index,[...Object.keys(F.need),...F.parts][n],key.startsWith('put'))
+   }finally{F.pilot(s,s.lead)}
+ }
+ function advance(s,dt){
+   const driver=s.pilots[s.lead]||{};
+   F.advance(s,dt,s.phase==='ride'?driver:{});
+   F.pilot(s,s.lead)
+ }
+ function snapshot(s,events){
+   // Terrain, loot positions, stations, puzzles and actors derive from the seed.
+   const state={};
+   for(const k of fields)state[k]=s[k];
+   state.stats=s.stats;state.mask=s.puzzles[0].mask;
+   state.stash=s.stash;state.personal=s.personal.map(({waypoint,...rest})=>rest);
+   state.actors=s.units.map(a=>motion.map(k=>compact(a[k])));
+   state.quantities=s.loot.map(q=>q.n);
+   state.extra=s.loot.slice(s.initialLoot).map(q=>[compact(q.x),compact(q.z),F.goods.indexOf(q.k),q.caseId]);
+   state.events=events.slice(-26);state.log=s.log;
+   return state
+ }
+ function restore(s,state,seat){
+   if(!state||state.actors?.length!==s.units.length||state.seats?.length!==3||!valid(state.lead,3)||
+      !valid(state.chapter-1,4)||state.extra?.length>260||state.quantities?.length!==s.initialLoot+state.extra?.length||
+      state.stash?.length!==F.huts.length||!Array.isArray(state.events)||state.shots?.length>120)throw Error('Invalid expedition update');
+   const change=s.chapter!==state.chapter;
+   for(const k of fields)s[k]=state[k];
+   s.stats=state.stats;s.stash=state.stash;s.puzzles[0].mask=state.mask;s.log=state.log;
+   for(const [i,a] of s.units.entries()){
+     const row=state.actors[i];
+     if(!Array.isArray(row)||row.length!==motion.length||!Number.isFinite(row[0]+row[1]+row[2])||Math.abs(row[0])+Math.abs(row[1])>3000)throw Error('Invalid survivor position');
+     for(const [j,k] of motion.entries())a[k]=row[j]
+   }
+   for(const [i,[x,z,k,caseId]] of state.extra.entries()){
+     if(!valid(k,F.goods.length)||caseId!=null&&!valid(caseId,30))throw Error('Invalid field case');
+     s.loot[s.initialLoot+i]={x,z,k:F.goods[k],caseId}
+   }
+   s.loot.length=state.quantities.length;
+   state.quantities.forEach((n,i)=>s.loot[i].n=n);
+   const id=s.seats[seat];
+   s.player=valid(id,3)?id:s.lead;
+   const stats=state.personal[s.player];
+   for(const k of ['stamina','thirst','hunger','drink','winded','dispatch'])s[k]=stats[k];
+   s.mounted=s.player===s.rider;
+   if(change||s.ready||s.phase!=='field')s.waypoint=null;
+   s.events.push(...state.events.filter(e=>e.to==null||e.to===s.player))
+ }
+ function start(seed,seats){
+   const s=F.newGame(seed);s.initialLoot=s.loot.length;F.crewStart(s,seats);return s
+ }
+ function read(raw,max){
+   if(typeof raw!=='string'||raw.length>max)throw Error('Invalid message size');
+   return JSON.parse(raw,(k,v)=>{
+     if(['__proto__','constructor','prototype'].includes(k)||typeof v==='string'&&/[<>"\u0000]/.test(v)||typeof v==='number'&&!Number.isFinite(v))throw Error('Invalid message');
+     return v
+   })
+ }
+ return {read,start,advance,action,input,snapshot,restore}
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=CedarSync;
+
+</script>
+<script>
+// No matchmaking service, microphone or account. Tickets are deliberately exchanged outside the game.
+function cedarRoom(callbacks){
+ const ui=id=>document.getElementById('crew'+id),box=ui('Lobby'),P=PassWire,C=CedarSync;
+ const links=new Map();
+ let role='',seat=0,pending=null,session='',started=false,generation=0;
+ const status=msg=>ui('Status').textContent=msg;
+ const open=()=>{if(!box.open)box.showModal()};
+ const visible=(id,v)=>ui(id).hidden=!v;
+ const name=['Pilot','Ravi','Dev'];
+ function roster(list=[0]){
+   ui('Roster').replaceChildren(...name.map((n,i)=>{
+     const cell=document.createElement('div'),title=document.createElement('b');
+     title.textContent=n;cell.append(title,document.createTextNode(list.includes(i)?(seat===i?'You':i?'Connected':'Host'):'AI'));
+     if(list.includes(i))cell.className='here';return cell
+   }))
+ }
+ function send(l,msg){
+   if(!l||l.dc?.readyState!=='open'||l.dc.bufferedAmount>100000&&typeof msg==='string'&&!msg.includes('"phase":"ended"'))return false;
+   try{l.dc.send(typeof msg==='string'?msg:JSON.stringify(msg));return true}catch{return false}
+ }
+ function shout(msg){for(const l of links.values())send(l,msg)}
+ function clearLink(l){
+   if(!l)return;clearTimeout(l.timeout);clearTimeout(l.grace);
+   l.pc.onconnectionstatechange=null;if(l.dc){l.dc.onmessage=null;l.dc.onclose=null;l.dc.close()}
+   l.pc.close()
+ }
+ function stop(){
+   generation++;started=false;role='';seat=0;session='';
+   clearLink(pending);pending=null;
+   for(const l of links.values())clearLink(l);
+   links.clear();ui('Pass').value=ui('In').value=ui('Out').value='';box.close();
+   document.getElementById('netBanner').textContent=''
+ }
+ function privacy(){
+   const m=ui('Route').value;
+   visible('Relay',m==='relay');
+   ui('Privacy').textContent=(m==='local'?'Both players select this option on the same local network.':m==='relay'?'Only use a relay you trust. The password stays out of the ticket.':'Direct WebRTC uses Google STUN to find a route. Some networks require a relay.')+' Tickets can reveal network addresses. Share privately with someone you trust.'
+ }
+ function home(error=''){
+   stop();open();ui('Title').textContent='Cedar crew';status(error);
+   for(const key of ['Roster','Setup','Next','InBox','OutBox','Reset','Launch'])visible(key,false);
+   visible('Choose',true);
+   ui('Details').textContent='Play together as one of ten crews. One host and up to two friends share the journey. Unfilled seats use AI. Private matches leave solo saves untouched.'
+ }
+ function refresh(msg=''){
+   clearLink(pending);pending=null;
+   const host=role==='host',full=links.size>=2;
+   visible('Choose',false);visible('Roster',host);visible('Setup',!full);visible('InBox',!host);visible('OutBox',false);
+   visible('Launch',host&&links.size>0);visible('Reset',false);visible('Next',!full);
+   ui('Next').disabled=false;ui('Next').textContent=host?'Create invitation':'Create reply';
+   ui('InLabel').textContent='Invitation from the host';ui('Out').value=ui('In').value='';
+   ui('Title').textContent=host?'Your crew':'Join a crew';
+   ui('Details').textContent=host?(full?'Three seats filled. Keep this tab open for the whole expedition.':'Make a separate invitation for each friend. Send it privately, then paste their reply below.'):'Paste the host’s invitation. Choose your connection and send the reply back to your host. Stay on this page.';
+   if(host){roster([0,...links.keys()]);shout({op:'lobby',seats:[0,...links.keys()]})}
+   privacy();status(msg)
+ }
+ function lost(l){
+   if(l===pending){refresh('No direct route. Use matching connection settings, try Internet, or use a TURN relay. Create a new ticket for each attempt.');return}
+   if(links.get(l.seat)!==l)return;
+   links.delete(l.seat);clearLink(l);
+   if(role==='guest'){
+     if(started&&callbacks.finished()){stop();return}
+     const active=started;home('The host left or the connection was lost.');
+     if(active)callbacks.exit()
+   }else if(started)callbacks.drop(l.seat);
+   else if(!pending)refresh('A friend left. You can invite another.')
+ }
+ function connected(l){
+   if(l!==pending)return;
+   clearTimeout(l.timeout);pending=null;links.set(l.seat,l);
+   if(role==='host'){
+     send(l,{op:'seat',seat:l.seat});
+     refresh(name[l.seat]+' connected. Start now or fill another seat.')
+   }else{
+     for(const k of ['InBox','OutBox','Reset','Next','Setup'])visible(k,false);
+     visible('Roster',true);ui('Title').textContent='Connected';ui('Details').textContent='Waiting for the host to start. Keep this tab open. Click inside the game to capture your mouse.';
+     ui('In').value=ui('Out').value='';status('')
+   }
+   ui('Pass').value=''
+ }
+ function attach(l,dc){
+   if(pending!==l||l.dc||dc.label!=='Cedar-1'){dc.close();return}
+   l.dc=dc;
+   dc.onclose=()=>lost(l);
+   dc.onopen=()=>{if(l===pending)connected(l)};
+   let windowAt=0,count=0;
+   dc.onmessage=e=>{
+     if(links.get(l.seat)!==l)return;
+     try{
+       const now=performance.now();
+       if(now-windowAt>1000){count=0;windowAt=now}
+       if(++count>96)throw Error('Too many messages');
+       const m=C.read(e.data,role==='host'?740:62000);
+       if(!m||typeof m!=='object')throw Error();
+       if(role==='host'){
+         if(started)callbacks.command(l.seat,m);return
+       }
+       if(m.op==='seat'&&!started&&[1,2].includes(m.seat)){seat=m.seat;return}
+       if(m.op==='lobby'&&!started){roster(m.seats);return}
+       if(m.op==='start'&&!started&&seat&&Number.isInteger(m.seed)&&m.seed>=0&&m.seed<=4294967295){
+         started=true;box.close();callbacks.begin(m.seed,m.seats,!!m.film);return
+       }
+       if(started)callbacks.receive(m)
+     }catch(err){console.warn('Co-op message declined',err.message);lost(l)}
+   }
+ }
+ const decode=(s,type)=>{
+   const ticket=s.trim().split('#cedar=').pop();
+   if(!ticket.startsWith('CEDAR1-'))throw Error('Paste a Sunhaven invitation or reply from this version.');
+   return P.decode(ticket.replace('CEDAR1-','PASS10-'),type)
+ };
+ async function exchange(){
+   const host=role==='host',m=ui('Route').value,gen=generation;
+   let l=pending;
+   if(ui('Next').disabled)return;
+   try{
+     if(l){
+       if(!host)return;
+       const reply=decode(ui('In').value,'answer');
+       if(reply.room!==session||reply.id!==l.id)throw Error('Use the reply for this invitation.');
+       ui('Next').disabled=true;status('Connecting…');
+       await l.pc.setRemoteDescription(reply.description);
+       if(l===pending){clearTimeout(l.timeout);l.timeout=setTimeout(()=>lost(l),28000)}
+       return
+     }
+     const offer=host?{room:session,id:P.uid()}:decode(ui('In').value,'offer');
+     const cfg=P.options(m,ui('Url').value.trim(),ui('User').value,ui('Pass').value);
+     const pc=new RTCPeerConnection(cfg);
+     l=pending={...offer,pc,seat:host?(links.has(1)?2:1):0};
+     ui('Next').disabled=true;visible('Setup',false);visible('InBox',false);visible('Reset',true);visible('Launch',false);
+     status('Finding a network route…');
+     l.timeout=setTimeout(()=>{if(l===pending)refresh('Ticket expired. Create a new one.')},P.ttl);
+     pc.onconnectionstatechange=()=>{
+       if(pc.connectionState==='failed')lost(l);
+       if(pc.connectionState==='disconnected'){clearTimeout(l.grace);l.grace=setTimeout(()=>{if(pc.connectionState==='disconnected')lost(l)},12000)}
+     };
+     if(host)attach(l,pc.createDataChannel('Cedar-1',{ordered:true}));
+     else{pc.ondatachannel=e=>attach(l,e.channel);await pc.setRemoteDescription(offer.description)}
+     const type=host?'offer':'answer',desc=await P.gather(pc,type,m);
+     if(pending!==l)return;
+     const encoded=P.encode(type,l,desc).replace('PASS10-','CEDAR1-');
+     const url=host&&location.protocol==='https:'&&location.hostname==='tirthanand17.github.io';
+     ui('Out').value=url?location.origin+location.pathname+'#cedar='+encoded:encoded;
+     ui('OutLabel').textContent=host?(url?'Private invitation link':'Private invitation ticket'):'Your reply ticket';
+     visible('OutBox',true);visible('InBox',host);visible('Next',host);
+     ui('InLabel').textContent='Reply from your friend';ui('In').value='';ui('Next').disabled=false;ui('Next').textContent='Connect friend';
+     status(host?'Send the invitation. Paste the reply within 5 minutes.':'Send your reply to the host. Keep this page open.')
+   }catch(e){
+     if(gen!==generation||l&&pending!==l)return;
+     if(l&&(!ui('Out').value||l.pc.signalingState==='closed'))refresh(e.message);
+     else{ui('Next').disabled=false;status(e.message.replace('High Pass','Sunhaven'))}
+   }
+ }
+ ui('Route').onchange=privacy;
+ ui('Host').onclick=()=>{session=P.uid();role='host';refresh()};
+ ui('Join').onclick=()=>{role='guest';refresh()};
+ ui('Next').onclick=exchange;
+ ui('Reset').onclick=()=>refresh();
+ ui('Copy').onclick=async()=>{
+   const field=ui('Out');field.focus();field.select();
+   try{await navigator.clipboard.writeText(field.value);status('Copied. Send it privately to your friend.')}
+   catch{status('Selected. Press Ctrl+C or choose Copy.')}
+ };
+ ui('Go').onclick=()=>{
+   if(role!=='host'||!links.size||pending||started)return;
+   const seed=crypto.getRandomValues(new Uint32Array(1))[0],seats=[...links.keys()],film=ui('Film').checked;
+   started=true;box.close();shout({op:'start',seed,seats,film});callbacks.begin(seed,seats,film)
+ };
+ document.getElementById('coop').onclick=()=>home();
+ document.getElementById('leaveRoom').onclick=stop;
+ box.oncancel=e=>{e.preventDefault();stop()};
+ box.addEventListener('keydown',e=>e.stopPropagation());
+ window.addEventListener('pagehide',stop);
+ return {stop,init(){
+    if(location.hash.startsWith('#cedar=')){
+       const code=location.hash.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+       home();role='guest';refresh();ui('In').value=code.slice(0,32768)
+    }
+   },get active(){return started},get guest(){return started&&role==='guest'},get seat(){return seat},
+   get open(){return box.open},get count(){return 1+links.size},
+   send(msg){return send(links.get(0),msg)},tell(i,msg){return send(links.get(i),msg)},shout}
+}
+
+</script>
+<script>
+// Client integration. Guests send movement and button presses only.
+let net,hostPause=false,nextCast=0,nextKeys=0,frameEvents=[],lastPacket=[],sentButtons='',blend=null;
+const sync=CedarSync;
+function observer(){return net.active&&game.seats?.[net.seat]===-1}
+function banner(){
+ const el=$('netBanner');
+ if(!net.active||panel||mode!=='play'){el.textContent='';return}
+ const n=game.seats.filter(v=>v!=null).length,watch=observer();
+ el.textContent=hostPause&&net.guest?'Host paused the expedition':watch?'Spectating · '+game.nameSet[game.player]+'  /  waiting for your crew':(net.guest?'Crew':'Host')+'  ·  '+game.nameSet[game.player]+'  /  '+n+' connected'+(game.phase==='ride'&&game.player!==game.lead?'  ·  '+game.nameSet[game.lead]+' drives':'')
+}
+function crewPause(){
+ if(!net?.active||mode!=='play')return;
+ if(net.guest){
+    if(panel)net.send({op:'keys',v:{}});return
+ }
+ const paused=!!panel&&!dialog;
+ if(paused!==hostPause){
+    hostPause=paused;net.shout({op:'pause',paused});
+    game.pilots=[{},{},{}];lastPacket=[]
+ }
+}
+function startCrew(seed,seats,film){
+ audioOn();clearInput();hostPause=false;panel='';dialog=null;autoRun=false;forestCue=0;
+ frameEvents=[];lastPacket=[];nextCast=nextKeys=0;sentButtons='';blend=null;
+ game=sync.start(seed,seats);
+ if(net.guest)F.pilot(game,net.seat);
+ free=true;$('pad').hidden=true;$('buttons').textContent='Show buttons';setView();hitUntil=hurtUntil=0;threat=null;
+ mode=film?'intro':'play';playing=!film;intro=0;last=performance.now();$('feed').textContent='';panels();
+ if(!net.guest)capture();
+ if(!film)field()
+}
+function castFrame(force=false){
+ if(!net.active||net.guest||!['intro','play'].includes(mode))return;
+ const now=performance.now();
+ if(!force&&game.phase!=='ended'&&now<nextCast)return;
+ nextCast=now+(mode==='intro'?220:70);
+ if(mode==='intro')net.shout({op:'film',t:intro});
+ else{
+   F.pilot(game,game.lead);
+   const msg=JSON.stringify({op:'frame',state:sync.snapshot(game,frameEvents),paused:hostPause});
+   net.shout(msg);frameEvents=[]
+ }
+}
+function sendButtons(v){
+ const now=performance.now(),buttons=[v.x,v.f,+v.aim,+v.guard,+v.boost,+v.fire].join(',');
+ if(now<nextKeys&&buttons===sentButtons&&!v.jump&&!v.dodge)return;
+ nextKeys=now+33;sentButtons=buttons;
+ net.send({op:'keys',v})
+}
+function command(seat,m){
+ if(mode!=='play'||hostPause||game.phase==='ended')return;
+ const id=game.seats[seat];
+ if(!Number.isInteger(id)||id<0)return;
+ if(m.op==='keys'){
+    lastPacket[seat]=performance.now();
+    const old=game.pilots[id];
+    sync.input(game,seat,m.v);
+    if(old?.tap)game.pilots[id].tap=true;
+    if(m.v?.fire===true&&!old?.fire)game.pilots[id].tap=true
+ }else if(m.op==='button'&&typeof m.k==='string'&&m.k.length<14){
+    const old=game.chapter,result=sync.action(game,seat,m.k,m.i);
+    if(old!==game.chapter){setView(0,.29,zoom);if(dialog)hide()}
+    nextCast=0;feedback();
+    if(result?.kind&&['site','stash','train'].includes(result.kind))net.tell(seat,{op:'open',kind:result.kind,i:result.i});
+    else if(/^(try[012]|fit[012]|put[0-7]|get[0-7]|depart)$/.test(m.k))net.tell(seat,{op:'refresh',ok:!!result,k:m.k})
+ }
+}
+function receive(m){
+ if(!net.guest||game.phase==='ended')return;
+ if(m.op==='film'&&mode==='intro'&&Number.isFinite(m.t)){if(Math.abs(intro-m.t)>.55)intro=F.clamp(m.t,0,FrostStory.duration);return}
+ if(m.op==='pause'){hostPause=!!m.paused;clearInput();banner();return}
+ if(m.op==='frame'){
+    const old=game.chapter,previous=game.player,first=mode==='intro';
+    if(first)field();
+    const from=game.units.map(a=>[a.x,a.z,a.y,a.step]);
+    sync.restore(game,m.state,net.seat);hostPause=!!m.paused;
+    blend={from,at:performance.now(),to:game.units.map(a=>[a.x,a.z,a.y,a.step])};
+    if(old!==game.chapter||first||previous!==game.player){
+      blend=null;setView(0,.29,zoom);if(panel)hide();clearInput()
+    }
+    if(dialog&&(dialog.kind==='site'&&game.solved[dialog.i]||game.phase!=='field'||observer()))hide();
+    if(game.phase==='ended'){panel='';dialog=null;clearInput();panels()}
+    feedback();banner();return
+ }
+ if(m.op==='open'&&['site','stash','train'].includes(m.kind)&&Number.isInteger(m.i)&&m.i>=0&&m.i<(m.kind==='site'?3:m.kind==='train'?1:F.huts.length))show(m.kind,{kind:m.kind,i:m.i});
+ if(m.op==='refresh'&&dialog){
+   if(m.ok&&m.k.startsWith('try'))hide();
+   else{show(panel,dialog);if(!m.ok&&$('error'))$('error').textContent=game.log[0]||'Check the current objective.'}
+ }
+}
+function smoothCrew(){
+ if(!net.guest||!blend)return;
+ const f=F.clamp((performance.now()-blend.at)/64,0,1);
+ for(const a of game.units){
+   const u=blend.from[a.id],v=blend.to[a.id],t=Math.abs(v[0]-u[0])+Math.abs(v[1]-u[1])>4?1:f;
+   a.x=u[0]+(v[0]-u[0])*t;a.z=u[1]+(v[1]-u[1])*t;
+   a.y=u[2]+(v[2]-u[2])*t;a.step=u[3]+(v[3]-u[3])*t
+ }
+ if(f===1)blend=null
+}
+function crewStep(dt,input){
+ if(net.guest){sendButtons(hostPause?{}:input);smoothCrew();return}
+ const s=game;
+ sync.input(s,0,input);
+ for(let i=1;i<3;i++){
+   const id=s.seats[i];if(id==null||id<0)continue;
+   if(!lastPacket[i]||performance.now()-lastPacket[i]>450)s.pilots[id]={};
+   const cmd=s.pilots[id];if(cmd.tap){cmd.fire=true;cmd.tap=false}
+ }
+ sync.advance(s,Math.min(dt,.35))
+}
+function joinRoom(){
+ net=cedarRoom({begin:startCrew,receive,command,finished:()=>game.phase==='ended',exit(){if(game.phase!=='ended')menu()},
+    drop(seat){F.crewDrop(game,seat);note('A friend left · AI takes over a living survivor');castFrame(true)}});
+ net.init()
+}
+
+</script>
+<script>
 'use strict';
 const $=id=>document.getElementById(id),F=Frost,{min,max,sin,cos,round,abs,PI}=Math,KEY='sunhaven-winter-v4',
   format=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0'),
@@ -4048,11 +4900,12 @@ try{
  if(config){rich=!!config.rich;sound=!!config.sound;sensitivity=config.sensitivity||1;hindi=!!config.hindi}
 }catch{savedOK=false}
 function save(){
- if(!playing||!['field','ride'].includes(game.phase))return;
+ if(net?.active||!playing||!['field','ride'].includes(game.phase))return;
  game.camera={yaw,pitch,distance:zoom};restore=F.load(F.save(game));stored=game.time;
  try{localStorage.setItem(KEY,F.save(game));savedOK=true}catch{savedOK=false}
 }
 function menu(){
+ if(net?.active)net.stop();
  release();mode='menu';playing=false;panel='';dialog=null;clearInput();
  $('resume').hidden=!restore;$('start').classList.toggle('gold',!restore);
  if(restore)$('resume').innerHTML='Continue &nbsp; '+format(Math.ceil(F.duration-restore.time))+' <b>→</b>';
@@ -4064,6 +4917,7 @@ function panels(){
  $('subtitle').lang=hindi?'hi':'en';
  $('skip').textContent=hindi?'L  ·  English      /      Space  ·  आगे बढ़ें':'L  ·  हिन्दी       /       Space  ·  Skip';
  $('hud').hidden=mode!=='play';$('home').hidden=mode!=='menu';$('cinema').hidden=mode!=='intro'&&mode!=='outro';
+ if(net?.active){crewPause();banner();if(net.guest&&mode==='intro')$('skip').textContent='L  ·  Subtitles    /    Host controls skip'}
  $('sheet').hidden=!panel;if(wind)wind.gain.value=sound&&!panel&&mode!=='menu'?.032:0
 }
 function start(resuming=false){
@@ -4111,7 +4965,11 @@ function fx(kind,volume=1){
 }
 let forestCue=0;
 function feedback(){
+ if(net.active&&!net.guest){
+   frameEvents.push(...game.events);castFrame(game.phase==='ended')
+ }
  for(const e of game.events.splice(0)){
+   if(e.to!=null&&e.to!==game.player)continue;
    if(e.text)note(e.text);
    if(e.kind==='gun')view.flash(e.p,e.q,visual);
    if(e.kind==='hit')hitUntil=visual+.21;
@@ -4121,7 +4979,8 @@ function feedback(){
    fx(e.kind,e.p?max(0,1-F.d(e.p,F.hero(game))/65):1)
  }
  if(game.phase==='ended'&&mode==='play'){
-   playing=false;restore=null;try{localStorage.removeItem(KEY)}catch{}
+   playing=false;if(!net.active){restore=null;try{localStorage.removeItem(KEY)}catch{}}
+    if(panel){panel='';dialog=null;panels()}
    if(game.win){mode='outro';intro=0;clearInput();release();panels()}else{mode='end';show('end')}
  }
 }
@@ -4142,13 +5001,13 @@ function show(name,obj=null){
    label='Saved expedition';title='Start over?';html='<p>A new expedition replaces the saved run with '+format(Math.ceil(F.duration-restore.time))+' left.</p>';
    actions=btn('new','Start over',true)+btn('close','Keep save')
  }else if(name==='pause'){
-   save();label='Game paused  /  '+(savedOK?'Saved on this PC':'Session only');title='Cedar crew';
+   save();label=net.active?(net.guest?'Crew menu  /  Clock running':'Crew paused  /  Host'):'Game paused  /  '+(savedOK?'Saved on this PC':'Session only');title='Cedar crew';
    html='<p>Freeze in '+format(Math.ceil(F.duration-s.time))+' &nbsp; · &nbsp; '+F.rivals(s).length+' rivals &nbsp; · &nbsp; '+s.engine+' of 3 parts installed</p><div class="actions">'+options+'</div>';
-   actions=btn('close','Resume',true)+btn('guide','How to play')+btn('menu','Main menu')
+   actions=btn('close','Resume',true)+btn('guide','How to play')+btn('menu',net.active?(net.guest?'Leave crew':'End session'):'Main menu')
  }else if(name==='guide'){
-   label='Field guide  /  Offline';title='One crew can escape';
-   if(hindi){label='मैदान निर्देशिका  /  ऑफ़लाइन';title='सिर्फ़ तीन सीटें'}
-   html=(hindi?'<p>हर खिलाड़ी के पास नक्शे का एक टुकड़ा है। लड़ाई जीतने पर सभी टुकड़े ख़ुद मिलते हैं। E से बॉक्स का बचा सामान लो। जानवर के हमले में टुकड़े पहले उसी टीम को मिलते हैं।</p><p>पहले फाटक के लिए एक नया टुकड़ा और 20 या कम लोग बचे हों। दूसरे के लिए एक और टुकड़ा और 10 या कम लोग। तीसरे पर सिर्फ़ आपकी टीम और पूरे 30 टुकड़े। सुनहरे तीर की ओर जाओ और E दबाओ। फिर चाबी, पुर्ज़े और सामान लेकर ट्रेन ठीक करो।</p>':'<p>Every player starts with a map piece. Win a fight to take all their pieces automatically. E takes extra supplies. Wildlife losses pass pieces to surviving teammates first. With no crew left they go to the nearest active survivor.</p><p>Earn a piece and reach 20 left, then earn another at 10 left. Collect all 30 as the last crew. Follow gold to each gate and press E. Find the station key, parts and supplies to repair the train.</p>')+
+   label=net.active?'Field guide  /  Co-op':'Field guide  /  Offline';title='One crew can escape';
+   if(hindi){label=net.active?'निर्देशिका  /  सहकारी खेल':'मैदान निर्देशिका  /  ऑफ़लाइन';title='सिर्फ़ तीन सीटें'}
+   html=(net.active?'<p>Only the host can pause everyone. A guest menu leaves the clock running. The crew shares supplies, parts and map pieces. The first living player in the crew drives the train. After a loss you can control a spare AI survivor or watch your teammates.</p>':'')+(hindi?'<p>हर खिलाड़ी के पास नक्शे का एक टुकड़ा है। लड़ाई जीतने पर सभी टुकड़े ख़ुद मिलते हैं। E से बॉक्स का बचा सामान लो। जानवर के हमले में टुकड़े पहले उसी टीम को मिलते हैं।</p><p>पहले फाटक के लिए एक नया टुकड़ा और 20 या कम लोग बचे हों। दूसरे के लिए एक और टुकड़ा और 10 या कम लोग। तीसरे पर सिर्फ़ आपकी टीम और पूरे 30 टुकड़े। सुनहरे तीर की ओर जाओ और E दबाओ। फिर चाबी, पुर्ज़े और सामान लेकर ट्रेन ठीक करो।</p>':'<p>Every player starts with a map piece. Win a fight to take all their pieces automatically. E takes extra supplies. Wildlife losses pass pieces to surviving teammates first. With no crew left they go to the nearest active survivor.</p><p>Earn a piece and reach 20 left, then earn another at 10 left. Collect all 30 as the last crew. Follow gold to each gate and press E. Find the station key, parts and supplies to repair the train.</p>')+
     row('Walk · run','Arrows or WASD · Shift held or P toggle')+
     row('Jump · climb','Space · face a rock or crate. E climbs lookout ladders')+
     row('Dodge · guard','N + direction · 1 then B to block. Time B to parry.')+
@@ -4165,7 +5024,7 @@ function show(name,obj=null){
     '<p>Reserve 3 food, 3 water, 4 wood, 5 coal and a coat. Three parts have separate slots. Stop the Hollow King before the bridge falls. W adds steam, S cools the engine. If you fall, control passes to a teammate.</p>';
    actions=btn('close',mode==='menu'?'Back':'Return',true)+options
  }else if(name==='map'){
-   label='Paused  /  Click the map to mark a route';
+   label=net.guest?'Clock running  /  Click to mark a route':'Paused  /  Click the map to mark a route';
    html='<canvas id="atlas" width="870" height="680"></canvas><div class="legend">● Fruit　💧 Water　♨ Coat　▰ Wood　⬟ Coal　+ Ammo　◆ Part　╫ Gate　△ Lookout　★ Pet</div><div>Ice at station in '+format(max(0,Math.ceil(F.trainAt-s.time)))+' · '+F.pages(s)+'/30 pieces · '+F.people(s).length+' survivors</div>';
    actions=btn('route','Next objective')+btn('supply','Nearest shortage')+btn('close','Return · M',true)
  }else if(name==='end'){
@@ -4173,7 +5032,7 @@ function show(name,obj=null){
    html='<p>'+s.reason+'</p>'+row('Time in the valley',format(s.time))+row('Rivals defeated by Cedar',s.kills+' / 27')+
     row('Guardians and wildlife defeated',s.beasts)+row('Parts installed',s.engine+' / 3')+
     row('Cedar survivors',F.alive(s,0).length+' / 3');
-   actions=btn('new','New expedition',true)+btn('menu','Main menu')
+   actions=net.active?btn('menu','Return to title',true):btn('new','New expedition',true)+btn('menu','Main menu')
  }else{
    label='<span id="live"></span> &nbsp; / &nbsp; Clock running';
    actions=btn('close','Leave · Esc');
@@ -4214,6 +5073,10 @@ function mark(q){
 $('panel').onclick=e=>{
  const key=e.target.closest('button')?.dataset.do;if(!key)return;
  const s=game,i=dialog?.i,n=Number(key.slice(-1));
+ if(net.active&&/^(put|get|try|fit|depart)/.test(key)){
+    if(observer()){hide();return}
+    if(net.guest){net.send({op:'button',k:key,i});return}
+ }
  if(key==='close')hide();
  else if(key==='new'){restore=null;start()}
  else if(key==='guide')show('guide');
@@ -4400,7 +5263,7 @@ function hud(){
  if(ride){$('pad').hidden=true;$('buttons').textContent='Show buttons'}
  if(!ride){
    chart($('mini'),false);
-   set('team',(p.id===0?'Cedar':s.nameSet[p.id])+'  ·  '+Math.ceil(p.hp)+' HP     /     G  '+orders[s.order]);
+   set('team',(!net.active&&p.id===0?'Cedar':s.nameSet[p.id])+'  ·  '+Math.ceil(p.hp)+' HP     /     G  '+orders[s.order]);
    $('health').style.width=p.hp+'%';$('energy').style.width=s.stamina+'%';
    set('needs','3  Food '+Math.ceil(s.hunger)+'%     ·     4  Water '+Math.ceil(s.thirst)+'%');
    set('friends',F.alive(s,0).filter(a=>a!==p).map(a=>s.nameSet[a.id]+' '+Math.ceil(a.hp)+' HP · '+a.state).join('    /    '));
@@ -4423,6 +5286,7 @@ function hud(){
 }
 
 function onKey(e){
+ if(net?.open)return;
  const k=e.code;if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
@@ -4436,7 +5300,7 @@ function onKey(e){
     if(k==='KeyH')show('guide');return
  }
  if(mode==='outro'){if(k==='Space'||k==='Enter'){mode='end';show('end')}return}
- if(mode==='intro'){if(k==='Space'||k==='Enter'){fx('impact',.38);field()}return}
+ if(mode==='intro'){if(net.guest)return;if(k==='Space'||k==='Enter'){fx('impact',.38);field()}return}
  if(mode!=='play')return;
  if(k==='Escape'){show('pause');return}
  if(k==='KeyH'){show('guide');return}
@@ -4451,6 +5315,17 @@ function onKey(e){
  const p=F.hero(game);
  if(k==='KeyM')show('map');
  if(k==='KeyQ'){setView(F.turn(p,goal(game)),.34,zoom)}
+ if(net.active){
+    if(observer()||hostPause&&net.guest)return;
+    if(net.guest){
+      if(k==='Space')jump=true;
+      if(k==='KeyN')dodge=true;
+      if(k==='KeyF')click=true;
+      if(k==='KeyP'){autoRun=!autoRun;note(autoRun?'Run enabled':'Walk enabled')}
+      if(/^(Digit[1234]|Key[CERTGJ]|ShiftLeft|ShiftRight)$/.test(k)||k==='KeyP'&&autoRun)net.send({op:'button',k:k==='KeyP'?'stand':k});
+      return
+    }
+ }
  if(k==='KeyJ')F.use(game,'mount')
  if(k==='Space')jump=true;
  if(k==='KeyN')dodge=true;
@@ -4571,14 +5446,16 @@ function animate(now){
      if(prev<41.93&&intro>=41.93){fx('slash');fx('reload')}
    }
    if(ending&&prev<.22&&intro>=.22)whistle();
-   if(intro>=(ending?17.5:FrostStory.duration)){
+   if(mode==='intro'&&net.active)castFrame();
+   if((!net.guest||ending)&&intro>=(ending?17.5:FrostStory.duration)){
      if(ending){mode='end';show('end')}else field()
    }
  }else if(mode==='play'){
    const right=+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),forward=+held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
    setView(yaw+(+held('KeyZ')-held('KeyX'))*min(.25,dt)*2.12,pitch+(+held('KeyK')-held('KeyI'))*min(.21,dt)*1.16,zoom+dt*3*(+held('Minus')-held('Equal')));
    const input=dialog?{yaw}:{yaw,x:right,f:forward,jump,dodge,guard:held('KeyB'),boost:(autoRun&&game.phase==='field')||held('ShiftLeft','ShiftRight'),aim,tilt:pitch-.274,fire:shoot||click||held('KeyF'),assist:held('KeyF')};
-   F.advance(game,dt,input);jump=dodge=click=false;taps.clear();
+   if(net.active)crewStep(dt,input);else F.advance(game,dt,input);
+   jump=dodge=click=false;taps.clear();
    feedback();
    if(game.time-stored>=5)save();
    const p=F.hero(game);
@@ -4595,7 +5472,7 @@ function animate(now){
    }
  }
  view.render(game,visual,mode,intro,yaw,pitch,aim,rich,zoom);
- if(mode==='play')hud();
+ if(mode==='play'){hud();if(net.active)banner()}
  $('boot').hidden=true;
  requestAnimationFrame(animate)
 }
@@ -4604,7 +5481,7 @@ function crash(e){
  $('loading').textContent='Could not draw the jungle. Enable hardware acceleration in Chrome or Edge, then reopen the game. '+(e.message||e)
 }
 window.addEventListener('error',crash);
-try{view=frostView($('world'));menu();requestAnimationFrame(animate)}catch(e){crash(e);console.error(e)}
+try{view=frostView($('world'));menu();joinRoom();requestAnimationFrame(animate)}catch(e){crash(e);console.error(e)}
 
 </script>
 </body>
