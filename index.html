@@ -1041,26 +1041,31 @@ function railwayCast(T,K){
   function pose(root,t,opt={}){
     const b=rig(root),body=b.chest,calm=!!opt.calm;
     const moving=!!opt.moving,run=!!opt.run,grip=opt.grip,climb=opt.climb;
-    const walk=calm?0:+moving,dist=opt.distance||0,period=run?2.22:1.49;
+    const m=opt.motion;
+    const walk=calm?0:m?m.weight:+moving,dist=opt.distance||0,period=m?m.period:run?2.22:1.49;
     const angle=dist/period*tau,osc=sin(angle),f=walk*cos(angle);
     const bendDown=opt.bend||0,leap=opt.leap||0,tilt=opt.slope||0;
     const breath=calm?0:sin(t*2.59)*.009;
-    const bounce=(run?.057:.03)*walk*osc*osc;
+    const bounce=(m?.bounce??(run?.057:.03))*walk*osc*osc;
     const rest=(opt.seated||climb!==undefined||leap||calm?0:root.userData.stance||0)*(1-walk);
     let pelvis=.954-.078*walk+bounce-.31*bendDown-.094*leap-.24*rest;
     const active=climb!==undefined;
     if(active)pelvis=.84;
-    const steps=[0,.5].map(s=>stride(dist,period,s,run?.326:.448));
+    const steps=[0,.5].map(s=>stride(dist,period,s,m?.plant??(run?.326:.448)));
     // At maximum extension the pelvis must give before a planted sole can
     // slide. Use the same slope, stance phase and reach as the foot solver.
     if(walk&&!active)for(const [j,step] of steps.entries()){
-      const x=step.x-leap*(j?.24:-.09);
-      const limit=.115+tilt*x+step.lift*(run?.261:.164)+sqrt(max(0,.856**2-x*x));
+      const x=step.x*(m?walk:1)-leap*(j?.24:-.09);
+      const limit=.115+tilt*x+step.lift*(m?.lift??(run?.261:.164))+sqrt(max(0,.856**2-x*x));
       pelvis=min(pelvis,limit)
     }
     body.position.set(0,pelvis+breath,calm||active?0:.024*walk*osc+rest*.12*sin(t*1.4));
     body.rotation.set(.032*walk*osc,(grip||active?0:.156*f),
       active?-.055:-(run?.21:.104)*walk-.55*bendDown-.139*leap-(opt.lean||0));
+    if(m&&!active){
+      body.rotation.y+=m.twist;body.rotation.x+=m.roll;
+      body.rotation.z+=m.pitch;
+    }
     const h=b.head;
     h.rotation.set((opt.curious?.105:0)+(calm?0:.026*sin(t*1.35)),
       (opt.look||0)-.55*body.rotation.y+(calm?0:.074*sin(t*1.22)),
@@ -1073,16 +1078,22 @@ function railwayCast(T,K){
     for(let j=0;j<2;j++){
       const d=j?1:-1,step=steps[j];
       let x=step.x*walk+d*(.04*(1-walk)+rest)-leap*(j?.24:-.09);
-      let y=.115+step.lift*(run?.261:.164)*walk+leap*(j?.149:.211)+tilt*x;
+      let y=.115+step.lift*(m?.lift??(run?.261:.164))*walk+leap*(j?.149:.211)+tilt*x;
+      let z=(opt.saddle?.586:active?.176:.119+rest*.36)*d;
+      if(m&&!active&&!opt.seated){
+        z+=m.side*step.x*walk+d*m.wide;
+        x+=step.x*walk*(m.forward-1)+d*m.stagger
+      }
       if(active){
         const rung=stride(climb,.64,j*.5,.5);
         x=.257-.114*rung.lift;y=.198+rung.x+.053*rung.lift
       }
       if(opt.seated){x=opt.saddle?.17:.48;y=pelvis-(opt.saddle?.49:.44)}
       const foot=b['boot'+j];
-      limb(b['thigh'+j],b['shin'+j],foot,V(0,pelvis,d*.106),V(x,y,(opt.saddle?.586:active?.176:.119+rest*.36)*d),
+      limb(b['thigh'+j],b['shin'+j],foot,V(0,pelvis,d*.106),V(x,y,z),
         opt.saddle?V(.74,0,d):active?V(.42,0,d):knee,.432,.426);
       foot.rotation.z=active?0:Math.atan(tilt)-step.lift*.23*walk-.28*leap;
+      if(m)foot.rotation.y=active?0:-m.side*.24-d*m.wide;
       const shoulder=V(0,.397,.244*d).applyQuaternion(body.quaternion).add(body.position);
       const arm=f*d;
       let hand=V(.104+arm*(run?.394:.302)+rest*(.62+.45*d),pelvis-.155+abs(arm)*.173+.273*leap+rest*(.31+.28*d),.293*d);
@@ -1096,9 +1107,17 @@ function railwayCast(T,K){
         hand.set(.252,1.717,.414+v)
       }else if(opt.point&&j===0)hand.set(.617,1.29,-.21);
       else if(run&&walk){hand.x+=.193;hand.y+=.184+.17*arm}
+      if(m&&!active&&m.grasp>0){
+        const goal=m.hands[j];
+        hand.lerp(V(goal.x,goal.y,goal.z),m.grasp)
+      }
       const palm=b['hand'+j];
       limb(b['sleeve'+j],b['cuff'+j],palm,shoulder,hand,elbow[j],.344,.33);
-      palm.rotation.z=active?.77:grip?0:opt.greet&&j===1?1.4:-.92+arm*.53
+      palm.rotation.z=active?.77:grip?0:opt.greet&&j===1?1.4:-.92+arm*.53;
+      if(m){
+        palm.rotation.y=active?0:m.hands[j].yaw*m.grasp;
+        if(!active)palm.rotation.z+=(m.hands[j].pitch-palm.rotation.z)*m.grasp
+      }
     }
   }
   function pip(root,t,opt={}){
@@ -1955,11 +1974,38 @@ const Frost=(()=>{
  function hostile(a,b){return a.team!==b.team&&!a.waiting&&!b.waiting}
  function turn(a,b){return atan2(b.x-a.x,b.z-a.z)}
  function diff(a,b){return atan2(sin(a-b),cos(a-b))}
- function lock(s,yaw,tolerance=.27,tilt=null){
+ function center(b){
+   if(b.team>=0)return b.crouch?.92:1.28;
+   return ({boss:2.61,warden:1.45,tree:1.67,flower:1.24,crocodile:.38,anaconda:.31,spider:.62,boar:.59})[b.type]||.89
+ }
+ // Camera geometry is bounded, never a target ID. The host selects the
+ // target, checking enemy range, cover and visibility at shot time.
+ function lensInput(r){
+   if(!r||![r.pan,r.tilt,r.side,r.lift].every(Number.isFinite))return null;
+   return {pan:clamp(r.pan,-.12,.12),tilt:clamp(r.tilt,-1.46,1.38),
+     side:clamp(r.side,-.84,.84),lift:clamp(r.lift,.61,4.65)}
+ }
+ function lock(s,yaw,tolerance=.27,tilt=null,ray=null){
    const a=hero(s);let best=Infinity,target=null;
+   const lens=a.gun&&lensInput(ray),az=yaw+(lens?lens.pan:0);
+   const sx=sin(az),cz=cos(az);
    for(const b of s.units)if(b.hp>0&&hostile(a,b)){
      const len=d(a,b),err=abs(diff(turn(a,b),yaw));
-     if(len>(a.gun?(b.type==='warden'?12:54):2.95)||err>tolerance+.55/max(.6,len)&&len>2.65||!visible(a,b))continue;
+     if(len>(a.gun?(b.type==='warden'?12:54):2.95))continue;
+     if(lens){
+       const dx=b.x-a.x,dz=b.z-a.z,depth=dx*sx+dz*cz;
+       if(depth<.02)continue;
+       const lateral=abs(-dx*cz+dz*sx-lens.side);
+       const large=b.type==='boss'?2.75:b.type==='warden'||b.type==='tree'?1.57:1;
+       const width=.41*large+.026*depth;
+       if(lateral>width)continue;
+       const delta=height(a.x,a.z)+a.y+lens.lift-depth*Math.tan(lens.tilt)-height(b.x,b.z)-b.y-center(b);
+       const half=(b.team<0?.51:b.crouch?.51:.69)*large+.025*depth;
+       const cost=(lateral/width)**2+(delta/half)**2;
+       if(cost<=1&&cost+.003*depth<best&&visible(a,b)){best=cost+.003*depth;target=b}
+       continue
+     }
+     if(!a.gun&&err>1.43||err>tolerance+.55/max(.6,len)&&len>2.65||!visible(a,b))continue;
      const vertical=tilt===null?0:abs(atan2(height(a.x,a.z)+a.y+2.3-height(b.x,b.z)-b.y-(b.type==='boss'?2:b.team<0?.91:1.3),len+2.4)-tilt);
      if(a.gun&&(vertical>.32||err>1.35&&len>1.3))continue;
      const cost=err*21+len*.12+vertical*14;
@@ -1971,7 +2017,9 @@ const Frost=(()=>{
    if(b.hp<=0||b.waiting||s.phase!=='field')return;
    if(source&&b.dash>.12)return;
    if(source&&!source.gun&&d(source,b)<3.3&&b.guard&&abs(diff(b.angle,turn(b,source)))<1.4){
-     if(b.parry>0){source.stun=1.15;source.cd=1.15;emit(s,'tick','Parry · counter now');return}
+     if(b.parry>0){source.stun=1.15;source.cd=1.15;if(b.id===s.player||s.seats?.includes(b.id)){
+          emit(s,'tick','Parry · counter now');s.events.at(-1).to=b.id
+        }return}
      n*=.26
    }
    b.rest=3.2;b.hp=max(0,b.hp-n);b.red=.22;
@@ -2016,14 +2064,14 @@ const Frost=(()=>{
    }
  }
  function equip(s,gun){
-   const p=hero(s);p.gun=!!(gun&&(p.mag||p.ammo));p.reload=0;
+   const p=hero(s);p.gun=!!(gun&&(p.mag||p.ammo));p.reload=0;p.strike=null;p.fire=0;p.guard=false;p.parry=0;
    if(gun&&!p.gun)emit(s,'deny','Out of ammunition · Knife ready')
  }
  function reload(s,a=hero(s)){
    if(a.reload>0||!a.gun||a.mag>=8||!a.ammo)return false;
-   a.reload=1.26;if(a.id===s.player)emit(s,'reload');return true
+   a.reload=1.26;a.strike=null;if(a.id===s.player)emit(s,'reload');return true
  }
- function attack(s,a,b,yaw){
+ function attack(s,a,b,yaw,ray){
    const me=a.id===s.player,firedGun=a.gun;
    if(a.cd>0||a.reload>0||a.hp<=0)return;
    if(a.gun&&!a.mag){
@@ -2033,20 +2081,28 @@ const Frost=(()=>{
    const beast=a.team<0,range=a.gun?54:beast?2.55:2.95;
    a.cd=beast?1.38:a.gun?(me?.285:1.04+random(s)*.65):.54;a.fire=.24;
    a.angle=b?turn(a,b):yaw;a.aim=.47;
+   if(!a.gun&&!beast)a.swing=a.swing===1?-1:1;
      if(a.gun){a.mag--;a.noise=3.3;a.hidden=false}
    const dist=b?d(a,b):Infinity;
    const accuracy=me||beast||!a.gun?1:a.team===0?.5:.43;
    const hit=b&&(a.gun||abs(a.y-b.y)<2.1)&&dist<=range&&(b.type!=='warden'||dist<=12)&&visible(a,b)&&random(s)<accuracy;
-   const p={x:a.x,z:a.z,y:a.y},q=hit?{x:b.x,z:b.z,y:b.y}:around(a,a.gun?38:2.4,a.angle+(b?.13:0));
+   const p={x:a.x,z:a.z,y:a.y,lift:(a.crouch?1.14:1.46)+(me&&s.mounted?.78:0),id:a.id};
+   const q=hit?{x:b.x,z:b.z,y:b.y,lift:center(b)}:around(a,a.gun?38:2.4,a.angle+(b?.13:0));
+   if(!hit&&ray&&a.gun){
+     const az=yaw+ray.pan;
+     q.x=a.x+38*sin(az)-ray.side*cos(az);q.z=a.z+38*cos(az)+ray.side*sin(az);
+     q.lift=height(a.x,a.z)+a.y+ray.lift-38*Math.tan(ray.tilt)-height(q.x,q.z)
+   }
    if(d(hero(s),a)<66)emit(s,a.gun?'gun':beast?'growl':'slash','',p,q);
-   if(me&&a.gun&&!a.mag&&!a.ammo){a.gun=false;emit(s,'tick','Out of ammunition · Knife drawn')}
    if(hit){
      if(a.type==='spider'||a.type==='anaconda'){b.venom=4;b.venomFrom=a.id}
      if(a.type==='flower')b.snared=1.35;
      const power=beast?(a.type==='warden'?16:a.type==='boss'?21:a.type==='bear'||a.type==='tree'?16:10):me?(firedGun?32:47):a.gun?(a.team===0?17:12):16;
-     if(me){emit(s,'hit');s.events.at(-1).to=a.id}
-     hurt(s,b,power,a)
+     const before=b.hp;
+     hurt(s,b,power,a);
+     if(me&&b.hp<before){emit(s,'hit');s.events.at(-1).to=a.id}
    }
+   if(me&&firedGun&&!a.mag&&!a.ammo){a.gun=false;emit(s,'tick','Out of ammunition · Knife drawn')}
  }
 
  function move(a,x,z,dt,speed){
@@ -2424,6 +2480,7 @@ const Frost=(()=>{
  }
  function traversal(s,a,input,dt,boost){
    if(a.climb?.tower!=null){ladder(a,dt);return}
+   if(input.jump&&!s.mounted&&!a.climb&&a.perch==null&&!a.dash)a.jumpUntil=s.time+.155;
    const yaw=input.yaw||0,f=input.f||0,x=input.x||0,dx=sin(yaw)*f-cos(yaw)*x,dz=cos(yaw)*f+sin(yaw)*x;
    const dir=f||x?atan2(dx,dz):yaw,ux=sin(dir),uz=cos(dir);
    const guard=input.guard&&!a.gun&&!a.climb&&!a.dash&&!s.mounted&&s.stamina>1;
@@ -2431,9 +2488,10 @@ const Frost=(()=>{
    a.guard=!!guard;
    if(input.dodge)a.buffer=s.time+.22;
    if(s.time<a.buffer&&!a.dodgeCD&&s.stamina>=19&&!s.mounted&&!a.y&&!a.climb){
-     a.buffer=0;a.dash=.34;a.dodgeCD=1.25;a.dashDir=dir;a.crouch=a.guard=false;s.stamina-=19;emit(s,'jump')
+     a.buffer=a.jumpUntil=0;a.dash=.34;a.dodgeCD=1.25;a.dashDir=dir;a.crouch=a.guard=false;s.stamina-=19;emit(s,'jump')
    }
-   if(input.jump&&!s.mounted&&!a.y&&!a.climb&&!a.dash){
+   if(s.time<a.jumpUntil&&!s.mounted&&!a.y&&!a.climb&&!a.dash&&a.perch==null){
+     a.jumpUntil=0;
      const low=hit(a.x+ux*1.1,a.z+uz*1.1,.42);
      if(low?.low){
        // Test every section of the arc, including the landing beyond the ledge.
@@ -2453,20 +2511,26 @@ const Frost=(()=>{
      return
    }
    if(a.perch==null&&(a.y>0||a.vy>0)){a.y=max(0,a.y+a.vy*dt);a.vy-=dt*14;if(a.y===0)a.vy=0}
-   const speed=(a.snared?.28:1)*(s.mounted?14:a.crouch||a.guard?2.35:s.thirst<16?3:boost?9.1:4.65)*(s.drink>0?1.15:1);
-   const k=1-Math.exp(-dt*(f||x?16:26)),v=(f||x)?speed:0;
+   const speed=(a.snared?.28:1)*(s.mounted?14:a.crouch||a.guard?2.35:s.thirst<16?3:input.aim?3.2:boost?9.1:4.65)*(s.drink>0?1.15:1);
+   const reverse=a.vx*ux+a.vz*uz<0;
+   const k=1-Math.exp(-dt*(f||x?(reverse?26:19):30)),v=(f||x)?speed:0;
    a.vx=lerp(a.vx,ux*v,k);a.vz=lerp(a.vz,uz*v,k);
    if(a.dash){a.vx=sin(a.dashDir)*13;a.vz=cos(a.dashDir)*13}
    const actual=hypot(a.vx,a.vz);
+   const oldX=a.x,oldZ=a.z,prior=a.step;
    if(actual>.14)move(a,a.vx,a.vz,dt,actual);else a.moving=false;
    a.z=clamp(a.z,floorZ(s),limitZ(s));
+   const traveled=hypot(a.x-oldX,a.z-oldZ);
+   a.step=prior+traveled;a.moving=traveled>.001;
+   if(a.x===oldX)a.vx=0;
+   if(a.z===oldZ)a.vz=0;
    if(a.perch!=null){
      const q=towers[a.perch];
      if(abs(a.x-q.x)>1.54||abs(a.z-q.z)>1.52)a.perch=null;
      else a.y=height(q.x,q.z)+3.86-height(a.x,a.z)
    }
    if(a.y<.94&&hit(a.x,a.z,.37)?.low)a.y=.95;
-   a.running=a.moving&&actual>5.7;
+   a.running=a.moving&&traveled>dt*5.7&&!a.dash&&!input.aim;
    if(a.guard){a.aim=.08;a.angle=yaw}
    s.stamina=clamp(s.stamina+dt*(a.guard?-4:a.dash?0:boost&&a.moving&&!s.mounted?-5:9),0,100);
    if(!s.stamina)s.winded=true;
@@ -2477,10 +2541,18 @@ const Frost=(()=>{
    const yaw=input.yaw||0;
    a.hidden=conceal(a)&&!a.noise;
    if(s.mounted){a.crouch=false;a.hidden=false}
-   if(input.aim){a.aim=.08;a.angle=yaw}
-   if(input.fire&&!a.cd&&!a.guard&&!a.dash&&!a.climb){
-     const target=lock(s,yaw,input.assist?1.02:input.aim?.17:.30,input.aim&&!input.assist?input.tilt:null);
-     attack(s,a,target,yaw)
+   if(input.aim&&!a.climb&&!a.dash){a.aim=.08;a.angle=yaw}
+   // Briefly remember a new press near the end of the current action.
+   const pressed=input.tap||input.fire&&!a.trigger;
+   a.trigger=!!input.fire;
+   if(a.guard||a.climb||a.dash){a.strike=null;return}
+   if(pressed&&max(a.cd,a.reload)<.16)a.strike={end:s.time+.16,assist:!!input.assist};
+   if(a.strike&&s.time>a.strike.end)a.strike=null;
+   if((input.fire||a.strike)&&!a.cd&&!a.reload){
+     const assist=a.strike?.assist||input.assist;
+     const ray=input.aim&&!assist?lensInput(input.ray):null;
+     const target=lock(s,yaw,assist?1.02:input.aim?.17:.30,input.aim&&!assist?input.tilt:null,ray);
+     a.strike=null;attack(s,a,target,yaw,ray)
    }
  }
  function step(s,dt,input={}){
@@ -2500,7 +2572,7 @@ const Frost=(()=>{
    const lost=s.parts.includes(2)&&parts.some(k=>s.stash.some((st,i)=>st[k]&&huts[i].z<=s.front));
    if(lost){end(s,false,'The ice sealed a train part inside a locker.');return}
    if(cutoff.z<=s.front){end(s,false,cutoff.name+' froze before you could get through.');return}
-   const p=hero(s),boost=input.boost&&!s.winded&&!p.crouch&&s.stamina>0&&s.thirst>15;
+   const p=hero(s),boost=input.boost&&!input.aim&&!(input.guard&&!p.gun)&&!s.winded&&!p.crouch&&s.stamina>0&&s.thirst>15;
    worldStep(s,p,dt);s.scan=max(0,s.scan-dt);
    if(!s.seats){
      s.drink=max(0,s.drink-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(boost?.21:.155));
@@ -2519,11 +2591,11 @@ const Frost=(()=>{
      if(a.stun){a.moving=false;continue}
      if(s.seats&&s.seats.includes(a.id)){
        pilot(s,a.id);
-       const cmd=s.pilots[a.id]||{},run=cmd.boost&&!s.winded&&!a.crouch&&s.stamina>0&&s.thirst>15;
+       const cmd=s.pilots[a.id]||{},run=cmd.boost&&!cmd.aim&&!(cmd.guard&&!a.gun)&&!s.winded&&!a.crouch&&s.stamina>0&&s.thirst>15;
        s.drink=max(0,s.drink-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(run?.21:.155));
        if(!s.hunger||!s.thirst)hurt(s,a,dt*2,null,'Out of rations in the jungle.');
        if(a.hp)humanStep(s,a,cmd,dt,run);
-       if(cmd.jump||cmd.dodge)s.pilots[a.id]={...cmd,jump:false,dodge:false};
+       if(cmd.jump||cmd.dodge||cmd.tap)s.pilots[a.id]={...cmd,jump:false,dodge:false,tap:false};
        pilot(s,s.lead);continue
      }
      if(s.seats||a!==p){
@@ -2535,9 +2607,9 @@ const Frost=(()=>{
    if(s.chapter<4&&!s.ready)progress(s)
  }
  function advance(s,dt,input={}){
-   while(dt>1e-7&&s.phase!=='ended'){const stepSize=min(dt,1/30);step(s,stepSize,input);dt-=stepSize;if(input.jump||input.dodge)input={...input,jump:false,dodge:false}}
+   while(dt>1e-7&&s.phase!=='ended'){const stepSize=min(dt,1/30);step(s,stepSize,input);dt-=stepSize;if(input.jump||input.dodge||input.tap)input={...input,jump:false,dodge:false,tap:false}}
  }
- function save(s){return JSON.stringify({...s,events:[],units:s.units.map(a=>({...a,go:null,path:null,repath:0,think:0}))})}
+ function save(s){return JSON.stringify({...s,events:[],units:s.units.map(a=>({...a,go:null,path:null,repath:0,think:0,trigger:false,strike:null,jumpUntil:0,buffer:0}))})}
  function load(text){
    try{
      if(!text||text.length>300000)return null;
@@ -2547,7 +2619,7 @@ const Frost=(()=>{
      delete s.puzzles;s.front=ice(s.time);return s
    }catch{return null}
  }
- return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour}
+ return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Frost;
 
@@ -2581,9 +2653,19 @@ const ValleyCamera=(()=>{
    }
    return len
  }
+ // Represent the screen centre as a line relative to the runner. This also
+ // works during zoom, swapping shoulders, crouching and camera compression.
+ function sightLine(F,s,lens,yaw,pitch){
+   const p=F.hero(s),dx=lens.lookX-lens.x,dz=lens.lookZ-lens.z;
+   const az=Math.atan2(dx,dz),tilt=Math.atan2(lens.y-lens.lookY,hypot(dx,dz));
+   const x=lens.x-p.x,z=lens.z-p.z;
+   return {pan:wrap(az-yaw),slope:tilt-pitch,
+     side:-x*cos(az)+z*sin(az),
+     lift:lens.y-F.height(p.x,p.z)-p.y+(x*sin(az)+z*cos(az))*Math.tan(tilt)}
+ }
  function create(F){
-   let previous=null,arm=0,zoom=defaultDistance,shoulder=0,aimBlend=0;
-   function solve(s,t,yaw,pitch,distance,aim){
+   let previous=null,arm=0,zoom=defaultDistance,shoulder=0,aimBlend=0,rise=0,landing=0,air=0;
+   function solve(s,t,yaw,pitch,distance,aim,side=1){
      const p=F.hero(s),ride=s.phase==='ride'||s.ride>0,dx=sin(yaw),dz=cos(yaw);
      const cut=!previous||previous.ride!==ride||s.player!==previous.id||s.time<previous.time||F.d(previous,p)>12;
      const dt=cut?0:clamp(t-previous.t,0,.18);
@@ -2598,10 +2680,16 @@ const ValleyCamera=(()=>{
        return {pivot,x:pivot.x-dx*depth,y:pivot.y+sin(pitch)*radius,z:pivot.z-dz*depth,
           lookX:pivot.x,lookY:pivot.y,lookZ:pivot.z,close:false,fov:58}
      }
-     const pivot={x:p.x,y:max(.91,F.height(p.x,p.z)+p.y+(s.mounted?1.2:0)+(p.crouch?1.16:1.61)),z:p.z};
+     const stance=(s.mounted?1.18:0)+(p.crouch?1.16:1.61)-(p.dash?.18:0)-.22*aimBlend;
+     rise=cut?stance:rise+(stance-rise)*blend;
+     landing=cut?0:landing*exp(-dt*14);
+     if(!cut&&air>.025&&!p.y&&!s.mounted)landing=min(.083,air*.66);
+     air=p.y;
+     const pivot={x:p.x,y:max(.91,F.height(p.x,p.z)+p.y+rise-landing),z:p.z};
      const behind=zoom+(s.mounted?1.74:0);
      const radius=behind+(2.44-behind)*aimBlend;
-     shoulder=.61*aimBlend;
+     const offset=(side<0?-.61:.61)*aimBlend;
+     shoulder=cut?offset:shoulder+(offset-shoulder)*(1-exp(-dt*26));
      const depth=cos(pitch)*radius;
      const ax=-dx*depth-dz*shoulder,ay=sin(pitch)*radius,az=-dz*depth+dx*shoulder;
      const allowed=sweep(F,pivot,ax,ay,az);
@@ -2615,7 +2703,7 @@ const ValleyCamera=(()=>{
    }
    return {solve,reset(){previous=null}}
  }
- return {orientation,heading,create,wrap,defaultDistance}
+ return {orientation,heading,create,wrap,defaultDistance,sightLine}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=ValleyCamera;
 
@@ -4800,6 +4888,104 @@ function valleyOptics(T,renderer,camera){
 
 </script>
 <script>
+// Game-only animation layer. Distance drives foot placement and the same
+// two-link limb solver used in the prologue keeps both hands on their poses.
+function valleyMotion(F,o,b,t,dt,mounted,localPitch,shoulder=1){
+ const {min,max,sin,cos,abs,exp,hypot,PI}=Math;
+ const x=b.x,z=b.z,face=o.a.rotation.y+PI/2;
+ const snap=!o.motion||b.step<o.dist||hypot(x-o.lastX,z-o.lastZ)>3.8||t-o.time>.38;
+ if(snap)o.motion={};
+ const m=o.motion;
+ const damp=(key,goal,speed=16)=>m[key]=m[key]==null?goal:goal+(m[key]-goal)*exp(-dt*speed);
+ const climbing=!!b.climb;
+ const grounded=!mounted&&!climbing&&(!b.y||b.perch!=null);
+ const dx=snap?0:x-o.lastX,dz=snap?0:z-o.lastZ;
+ const delta=snap?0:F.clamp(b.step-o.dist,0,1.8);
+ const dist=hypot(dx,dz);
+ const shift=grounded&&b.moving&&!b.stun;
+ if(dist>.0002){
+   damp('forward',(dx*sin(face)+dz*cos(face))/dist,23);
+   damp('side',(dz*sin(face)-dx*cos(face))/dist,23)
+ }else if(m.forward==null){m.forward=1;m.side=0}
+ const run=damp('sprint',Number(shift&&b.running),12);
+ const stride=damp('weight',Number(shift),shift?20:15);
+ const crouch=damp('crouch',Number(!!b.crouch));
+ const aim=damp('sight',Number(b.gun&&!!(b.aim||b.fire)),27);
+ const guard=damp('block',Number(!!b.guard),25);
+ const evade=b.dash?sin(PI*(1-b.dash/.34)):0;
+ const airborne=!climbing&&!mounted&&b.perch==null&&b.y>.02;
+ if(!snap&&o.inAir&&grounded)m.land=min(.54,.28+o.air*.66);
+ const land=damp('land',0,10);
+ const jump=airborne?min(1,b.y*1.9):0;
+ o.inAir=airborne;o.air=b.y;
+ const weight=1-.29*crouch-.22*abs(m.side);
+ m.period=(1.96+1.42*run)*weight;
+ m.plant=.42-.157*run;
+ m.lift=(.154+.119*run)*(1-.34*crouch);
+ m.bounce=.031+.029*run;
+ o.cycle=((snap?0:o.cycle)+delta/m.period)%1;
+ o.lastX=x;o.lastZ=z;o.dist=b.step;o.time=t;
+ const phase=o.cycle*PI*2;
+ const attack=F.clamp(b.fire/.24,0,1);
+ const reload=b.reload?1-F.clamp(b.reload/1.26,0,1):0;
+ const lower=min(1,reload*5,(1-reload)*5);
+ const reach=max(0,sin(PI*F.clamp((reload-.11)/.59,0,1)));
+ const recoil=b.gun?attack**2:0;
+ const swing=b.gun?0:sin((1-attack)*PI);
+ const hand=b.swing||1;
+ const slash=hand*swing;
+ const kick=F.clamp(b.red/.22,0,1)**2;
+ const tilt=damp('tilt',F.clamp(localPitch||0,-.69,.69),21);
+ m.wide=.042*crouch+.056*guard+.064*evade+.043*aim;
+ m.stagger=.14*guard+.086*aim+.095*evade;
+ m.twist=-.17*aim+.33*slash+.18*guard+.17*lower;
+ m.roll=m.side*(.07*stride+.37*evade)+.082*slash;
+ m.pitch=-.25*evade+.08*recoil+.083*kick-.093*land-.11*jump+.036*aim-.07*tilt*aim;
+ const bend=damp('bend',mounted?.29:climbing?0:.92*crouch+.29*guard+.67*evade,19);
+ const uy=1.384-.36*crouch-.12*land-.15*jump;
+ const grip=(x,y,z,pitch=0,yaw=0)=>({x,y,z,pitch,yaw});
+ let right,left;
+ if(b.gun){
+   const pitch=.29*recoil-.35*lower-tilt*(1-lower);
+   const y=uy+.092*recoil-.126*lower-.41*sin(tilt)*(1-lower);
+   const x=.553-.118*recoil-.233*lower-.057*crouch-.11*abs(tilt);
+   const swap=damp('offside',shoulder<0?1:0,19);
+   const z=.103+.064*lower-.223*swap*(1-lower);
+   // Reach across with the dominant hand when the camera crosses over.
+   // Tuck the support arm closer to avoid intersecting the chest.
+   right=grip(x-.063*swap,y,z,pitch,-.048+.41*lower+.119*swap);
+   left=grip(x+.006-.071*swap-.145*reach,y-.017-.39*reach-.046*lower,z-.076-.36*reach,pitch*.63,.15*lower)
+ }else{
+   const across=cos((1-attack)*PI)*slash;
+   right=grip(.304+.285*swing+.034*guard,uy-.205+.16*guard+.131*across,.217-.13*guard+.43*across,
+     .31+.74*guard-.51*swing,-.22+.88*across);
+   left=grip(.37-.137*swing,uy-.16+.167*guard,-.248+.135*guard-.046*swing,.43,.1)
+ }
+ if(mounted&&!aim&&!attack){
+   right=grip(.49,.96,.207);left=grip(.49,.96,-.207)
+ }else if(evade>.05){
+   right=grip(.24,1.04,.28,-.56);left=grip(.28,1.09,-.21)
+ }
+ m.hands=[left,right];
+ m.grasp=damp('grasp',Number(!!(mounted||b.guard||b.reload||b.aim||b.fire||b.dash)),b.fire?53:25);
+ o.pack.rotation.z=.024*sin(t*2.12+b.id)+stride*.048*sin(phase*2)-land*.11;
+ o.pack.rotation.y=stride*.05*sin(phase);
+ const ux=sin(b.angle)*.37,uz=cos(b.angle)*.37;
+ const slope=grounded?F.clamp((F.height(x+ux,z+uz)-F.height(x-ux,z-uz))/.74,-.39,.39):0;
+ const ladder=b.climb?.tower!=null;
+ const vault=climbing&&!ladder?sin(PI*b.climb.t):0;
+ if(vault>0){
+   m.grasp=1;m.pitch-=.28*vault;
+   m.hands=[grip(.44,.98,-.27),grip(.44,.98,.27)]
+ }
+ return {motion:m,moving:shift,run:run>.5,distance:o.cycle*m.period,
+   saddle:mounted,seated:mounted,bend:bend+land+.42*vault,slope,
+   climb:ladder?((b.climb.down?1-b.climb.t:b.climb.t)*3.84)%1.28:undefined,
+   leap:jump+.21*vault,look:-.37*m.twist,nod:-.23*tilt*aim-.11*lower}
+}
+
+</script>
+<script>
 function frostView(canvas){
  const T=THREE,F=Frost,K=createWorkshop(T),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}),
    cam=new T.PerspectiveCamera(60,1,.09,965),scene=new T.Scene(),V=T.Vector3,
@@ -4875,8 +5061,9 @@ function frostView(canvas){
    K.part(gun,new T.TorusGeometry(.04,.005,5,12),0x252628,.066,.037,0,1,.88,1,'steel');bake(gun);
    bar(knife,0x64310e,[-.09,0,0],[.1,0,0],.036,'wood');box(knife,0xffcc61,.097,0,0,.02,.15,.05,'steel');
    K.part(knife,new T.OctahedronGeometry(1),0xeaf5fe,.252,0,0,.215,.05,.02,'steel');bake(knife);
-   const flare=halo(gun,.33,.107,0,.99,.96,0xffb82a);
-   return {a,gun,knife,flare,hood,pack}
+   const flare=halo(gun,.33,.107,0,.61,.89,0xffb82a);
+   const magazine=group(gun);box(magazine,0x2b3235,0,-.104,0,.063,.079,.058,'steel');bake(magazine);
+   return {a,gun,knife,flare,hood,pack,magazine}
  }
  const crew=Array.from({length:30},(_,i)=>scout(i));
  const wild=F.newGame(42).units.slice(30).map(q=>wildlife.build(q.type));
@@ -4886,12 +5073,13 @@ function frostView(canvas){
  });
  let index=0;
  function flash(p,q,t){
-    const o=traces[index++%traces.length],m=o.ray;
-    const u=new V(p.x,H(p.x,p.z)+1.43+(p.y||0),p.z),v=new V(q.x,H(q.x,q.z)+1.18+(q.y||0),q.z);
-    o.end=t+.095;m.position.lerpVectors(u,v,.5);m.scale.z=u.distanceTo(v);m.lookAt(v)
+    const o=traces[index++%traces.length];
+    const u=new V(p.x,H(p.x,p.z)+(p.lift??1.43)+(p.y||0),p.z),v=new V(q.x,H(q.x,q.z)+(q.lift??1.18)+(q.y||0),q.z);
+    o.end=t+.095;o.id=p.id;o.start=u;o.target=v;o.fresh=true
  }
 
- let width,height,quality,last=0,runBlend=0;
+ let width,height,quality,last=0,runBlend=0,line=null;
+ function sight(pitch){return line&&{side:line.side,lift:line.lift,pan:line.pan,tilt:pitch+line.slope}}
  const orbit=ValleyCamera.create(F),finish=valleyOptics(T,R,cam);
  const temp=new V();
  function project(x,y,z){
@@ -4913,7 +5101,7 @@ function frostView(canvas){
    pose.position.set(x,alt+.055,z);pose.rotation.set(Math.atan(H(x,z-.5)-H(x,z+.5)),0,Math.atan(H(x+.5,z)-H(x-.5,z)));
    pose.scale.set(w,1,w*.9);pose.updateMatrix();paw.setMatrixAt(paw.count++,pose.matrix)
  }
- function render(s,t,mode,u,yaw,pitch,aim,rich,distance){
+ function render(s,t,mode,u,yaw,pitch,aim,rich,distance,side=1){
    const intro=mode==='menu'||mode==='intro'||mode==='outro',ride=s.ride>0||s.phase==='ride',p=F.hero(s);
    const dt=F.clamp(t-last,0,.15);last=t;
    const ease=1-Math.exp(-dt*15);
@@ -4927,10 +5115,11 @@ function frostView(canvas){
    let focus,close=false;
    if(mode==='menu')return;
    landRoot.visible=field.visible=!intro;story.root.visible=intro;props.visible=!ride;
-   if(intro){orbit.reset();focus=story.show(mode,u,t,s)}
+   if(intro){orbit.reset();line=null;focus=story.show(mode,u,t,s)}
    else{
      if(!ride)wildlife.props(s,t,p);
-     const lens=orbit.solve(s,t,yaw,pitch,distance,aim);
+     const lens=orbit.solve(s,t,yaw,pitch,distance,aim,side);
+     line=ride?null:ValleyCamera.sightLine(F,s,lens,yaw,pitch);
      focus=lens.pivot;close=lens.close;cam.fov=lens.fov+runBlend*4;
      cam.position.set(lens.x,lens.y,lens.z);
      cam.lookAt(lens.lookX,lens.lookY,lens.lookZ)
@@ -4966,27 +5155,34 @@ function frostView(canvas){
      root.rotation.order='YXZ';root.rotation.y+=F.diff(b.angle-PI/2,root.rotation.y)*(b.fire||b.guard||b.aim?1:ease);root.rotation.z=-fallen*1.46;
      if(mounted)root.rotation.y=wildlife.heading();
      if(human){
-       const armed=!intro&&b.gun,attack=b.fire,ready=armed&&(b.aim>0||attack);
-       o.pack.rotation.z=.024*sin(t*2.12+id)+(b.moving?.044*sin((o.cycle||0)*PI*4):0);
-       o.pack.rotation.y=b.moving?.045*sin((o.cycle||0)*PI*2):0;
-       const run=!!b.running;
-       // Integrate foot phase independently of gait changes. Keep the same leading foot when Shift is released.
-       o.cycle=((o.cycle||0)+F.clamp(b.step-(o.dist||0),0,1.5)/(run?3.54:2.02))%1;o.dist=b.step;
-       o.bend=(o.bend||0)+((mounted?.29:b.crouch?.93:b.dash?.82:b.guard?.29:0)-(o.bend||0))*ease;
-       const ux=sin(b.angle)*.37,uz=cos(b.angle)*.37;
-       const slope=mounted||b.y?0:F.clamp((H(x+ux,z+uz)-H(x-ux,z-uz))/.74,-.39,.39);
-       cast.pose(root,t+id*2.1,{moving:!mounted&&b.moving,run,
-         distance:o.cycle*(run?2.22:1.49),saddle:mounted,seated:mounted,bend:o.bend,
-         slope,climb:b.climb?.tower!=null?((b.climb.down?1-b.climb.t:b.climb.t)*3.84)%1.28:b.climb?b.climb.t*1.29:undefined,leap:min(b.y,1.24),grip:b.guard?{x:.39,y:1.39,z:.16}:ready?{x:.57-attack*.52,y:1.37-(b.crouch?.29:0)+attack*.35,z:.093}:mounted?{x:.49,y:.96,z:.207}:!armed&&attack?{x:.54,y:1.04+attack,z:.2}:undefined});
-       o.gun.visible=armed&&(!mounted||ready);o.knife.visible=!intro&&!armed&&(!mounted||!!attack);o.flare.visible=armed&&attack>.154;
-       o.knife.rotation.z=attack*5
+       const armed=!!b.gun,attack=b.fire,ready=armed&&(b.aim>0||attack||b.reload);
+       const pose=valleyMotion(F,o,b,t,dt,mounted,id===s.player&&aim?sight(pitch)?.tilt:0,id===s.player&&aim?side:1);
+       cast.pose(root,t+id*2.1,pose);
+       const show=!b.climb&&!fallen;
+       o.gun.visible=show&&armed&&(!mounted||ready);
+       o.knife.visible=show&&!armed&&(!mounted||!!attack);
+       o.flare.visible=armed&&attack>.154;
+       o.magazine.position.y=b.reload?-.136*max(0,sin((1-b.reload/1.26)*PI*1.2)):0;
+       o.magazine.visible=!b.reload||b.reload>.98||b.reload<.57;
+       o.knife.rotation.z=0
      }else o.pose(b,t,true)
    }
-   for(const m of traces){m.ray.visible=m.end>t&&!intro;if(m.ray.visible)m.ray.material.opacity=(m.end-t)*10}
+   for(const m of traces){
+     m.ray.visible=m.end>t&&!intro;
+     if(!m.ray.visible)continue;
+     if(m.fresh){
+       const shooter=crew[m.id];
+       if(shooter?.a.visible&&shooter.gun.visible)shooter.flare.getWorldPosition(m.start);
+       m.ray.position.lerpVectors(m.start,m.target,.5);
+       m.ray.scale.z=m.start.distanceTo(m.target);
+       m.ray.lookAt(m.target);m.fresh=false
+     }
+     m.ray.material.opacity=(m.end-t)*10
+   }
    paw.instanceMatrix.needsUpdate=true;
    finish(scene,rich,cold,mode==='intro'&&u>=10&&u<20.9)
  }
- return {render,project,flash,railSheet:K.railSheet}
+ return {render,project,flash,sight,railSheet:K.railSheet}
 }
 
 </script>
@@ -4995,7 +5191,7 @@ function frostView(canvas){
 const CedarSync=(()=>{
  const F=typeof module!=='undefined'&&module.exports?require('./sim.js'):Frost;
  const fields='time phase front earned ready shots read chapter key guardian route bond dog alarm stock parts solved order claimed kills beasts ride speed heat engine scan transition seats lead rider win reason'.split(' ');
- const motion='x z y angle step hp pages moving running hidden waiting target seen red fire noise cd reload guard crouch aim gun mag ammo dash dodgeCD dead venom perch climb stun state'.split(' ');
+ const motion='x z y angle step hp pages moving running hidden waiting target seen red fire noise cd reload guard crouch aim gun mag ammo dash dodgeCD dead venom perch climb stun state swing parry'.split(' ');
  const compact=x=>typeof x==='number'?Math.round(x*1000)/1000:x;
  const valid=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
  const axis=v=>Number.isFinite(v)?F.clamp(v,-1,1):0;
@@ -5006,6 +5202,9 @@ const CedarSync=(()=>{
    const prev=s.pilots[id],cmd={x:axis(v.x),f:axis(v.f),yaw:Number.isFinite(v.yaw)?Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw)):0,tilt:axis(v.tilt)};
    for(const key of ['aim','guard','fire','assist','boost','jump','dodge'])cmd[key]=v[key]===true;
    cmd.jump||=!!prev.jump;cmd.dodge||=!!prev.dodge;
+   cmd.tap=!!prev.tap||v.tap===true||cmd.fire&&!prev.fire;
+   if(prev.tap)cmd.assist||=!!prev.assist;
+   if(cmd.aim)cmd.ray=F.lensInput(v.ray);
    s.pilots[id]=cmd
  }
  function action(s,seat,key,i){
@@ -5315,7 +5514,7 @@ function castFrame(force=false){
 }
 function sendButtons(v){
  const now=performance.now(),buttons=[v.x,v.f,+v.aim,+v.guard,+v.boost,+v.fire].join(',');
- if(now<nextKeys&&buttons===sentButtons&&!v.jump&&!v.dodge)return;
+ if(now<nextKeys&&buttons===sentButtons&&!v.jump&&!v.dodge&&!v.tap)return;
  nextKeys=now+33;sentButtons=buttons;
  net.send({op:'keys',v})
 }
@@ -5325,10 +5524,7 @@ function command(seat,m){
  if(!Number.isInteger(id)||id<0)return;
  if(m.op==='keys'){
     lastPacket[seat]=performance.now();
-    const old=game.pilots[id];
     sync.input(game,seat,m.v);
-    if(old?.tap)game.pilots[id].tap=true;
-    if(m.v?.fire===true&&!old?.fire)game.pilots[id].tap=true
  }else if(m.op==='button'&&typeof m.k==='string'&&m.k.length<14){
     const old=game.chapter,result=sync.action(game,seat,m.k,m.i);
     if(old!==game.chapter){setView(0,.29,zoom);if(dialog)hide()}
@@ -5376,7 +5572,6 @@ function crewStep(dt,input){
  for(let i=1;i<3;i++){
    const id=s.seats[i];if(id==null||id<0)continue;
    if(!lastPacket[i]||performance.now()-lastPacket[i]>450)s.pilots[id]={};
-   const cmd=s.pilots[id];if(cmd.tap){cmd.fire=true;cmd.tap=false}
  }
  sync.advance(s,Math.min(dt,.35))
 }
@@ -5464,7 +5659,7 @@ const $=id=>document.getElementById(id),F=Frost,{min,max,sin,cos,round,abs,PI}=M
   controls=new Set(),taps=new Set(),held=(...keys)=>keys.some(k=>controls.has(k)||taps.has(k)),ink=['#ff9761','#62dcff','#e8b968','#c3cbdb','#fff293','#ffa8ec'];
 let game=F.newGame(),view,mode='menu',panel='',dialog=null,last=0,visual=0,intro=0,yaw=0,pitch=.34,zoom=4.85,sensitivity=1,
  rich=true,sound=true,playing=false,restore=null,stored=-999,promptUntil=0,hitUntil=0,hurtUntil=0,threat=null,
- jump=false,dodge=false,autoRun=false,click=false,shoot=false,aim=false,drag=false,px=0,py=0,savedOK=true,foot=0,ac,noise,wind;
+ shoulderSide=1,jump=false,dodge=false,autoRun=false,click=false,shoot=false,aim=false,drag=false,px=0,py=0,savedOK=true,foot=0,ac,noise,wind;
 let hindi=false,voiceLevel=1;
 const narrators=NARRATION.map(url=>{const a=new Audio(url);a.preload='auto';return a});
 const soundscape=narrators.pop();
@@ -5498,7 +5693,7 @@ try{
 }catch{savedOK=false}
 function save(){
  if(net?.active||!playing||!['field','ride'].includes(game.phase))return;
- game.camera={yaw,pitch,distance:zoom};restore=F.load(F.save(game));stored=game.time;
+ game.camera={yaw,pitch,distance:zoom,shoulder:shoulderSide};restore=F.load(F.save(game));stored=game.time;
  try{localStorage.setItem(PlayerBook.slot(),F.save(game));savedOK=true}catch{savedOK=false}
 }
 function menu(){
@@ -5524,7 +5719,7 @@ function start(resuming=false,seed=null){
  if(!resuming&&restore){show('replace');return}
  PlayerBook.play();recentFire.length=0;
  game=resuming?restore:F.newGame(seed??crypto.getRandomValues(new Uint32Array(1))[0]);
- free=true;$('pad').hidden=true;$('buttons').textContent='Show buttons';setView(game.camera?.yaw,game.camera?.pitch,game.camera?.distance);stored=-999;hitUntil=hurtUntil=0;threat=null;
+ free=true;$('pad').hidden=true;$('buttons').textContent='Show buttons';shoulderSide=game.camera?.shoulder===-1?-1:1;setView(game.camera?.yaw,game.camera?.pitch,game.camera?.distance);stored=-999;hitUntil=hurtUntil=0;threat=null;
  mode=resuming?'play':'intro';playing=resuming;intro=0;last=performance.now();
  $('feed').textContent='';panels();
  capture();if(resuming)note('Expedition restored')
@@ -5592,7 +5787,12 @@ function feedback(){
  }
 }
 
-function clearInput(){controls.clear();taps.clear();shoot=dodge=jump=click=aim=drag=false}
+function clearInput(){
+ controls.clear();taps.clear();shoot=dodge=jump=click=aim=drag=false;
+ if(game?.units?.[game.player]){
+   const p=F.hero(game);p.trigger=false;p.strike=null;p.jumpUntil=p.buffer=0
+ }
+}
 function hide(){clearInput();dialog=null;panel='';panels();last=performance.now();capture()}
 const btn=(key,label,primary=false,disabled=false)=>'<button data-do="'+key+'" '+(primary?'class="gold" ':'')+(disabled?'disabled':'')+'>'+label+'</button>';
 const row=(a,b)=>'<div class="row"><span>'+a+'</span>'+b+'</div>';
@@ -5619,6 +5819,8 @@ function show(name,obj=null){
     row('Jump · climb','Space · face a rock or crate. E climbs lookout ladders')+
     row('Dodge · guard','N + direction · 1 then B to block. Time B to parry.')+
     row('Look · aim · zoom','Mouse · hold right button · wheel')+
+    row(hindi?'Y · कंधा बदलें':'Y · Swap shoulder',hindi?'दायाँ बटन दबाकर निशाना लगाएँ। फिर Y दबाएँ।':'Hold right mouse to aim. Press Y to switch sides.')+
+    row(hindi?'निशाना':'Crosshair',hindi?'लाल निशाना लक्ष्य दिखाता है। चोट लगने पर × और रीलोड पर घेरा दिखेगा।':'Red marks a target. An × confirms damage. The ring shows reload progress.')+
     row('Rotate · tilt · reset','Z / X · I / K · Home')+row('V · Cursor and buttons','Right drag to look with cursor free')+row('Pets · mount','E to befriend, J to call or dismount')+
     row('Knife · pistol · reload','1 &nbsp; / &nbsp; 2 &nbsp; / &nbsp; R')+
     row('Attack · wider aim assist','Left mouse &nbsp; / &nbsp; F')+
@@ -5840,7 +6042,9 @@ function overlay(){
  const q=goal(s),dist=F.d(p,q);
  for(const tower of F.towers)if(F.inZone(s,tower)&&F.d(tower,p)<23&&p.perch==null&&!p.climb)label(view.project(tower.x,F.height(tower.x,tower.z)+5.42,tower.z),'△ Lookout · E at ladder','#ffce92',12);
  if(dist<75&&(!s.ready||dist>23))label(view.project(q.x,F.height(q.x,q.z)+4.25,q.z),'◆ '+q.name,'#ffe679',14);
- const lock=F.lock(s,yaw,aim?.17:.30,aim?pitch-.274:null);
+ const assist=held('KeyF');
+ const focused=aim&&p.gun&&!assist;
+ const lock=F.lock(s,yaw,assist?1.02:aim?.17:.30,focused?pitch-.274:null,focused?view.sight(pitch):null);
  for(const a of s.units){
    if(a.waiting||a===p||!a.hp)continue;
    const range=F.d(a,p);if(range>60)continue;
@@ -5860,12 +6064,28 @@ function overlay(){
       label(view.project(a.x,max(.36,F.height(a.x,a.z))+.84,a.z),hindi?'सामान':'Field case','#ecc991',12)
     }else label(view.project(a.x,max(.36,F.height(a.x,a.z))+1.66,a.z),a.k,ink[F.goods.indexOf(a.k)],13)
  }
- const pt=lock&&view.project(lock.x,F.height(lock.x,lock.z)+lock.y+(lock.team<0?.85:1.29),lock.z);
- c.save();c.translate(pt?.x??w*.5,pt?.y??h*.5);c.shadowBlur=3;c.shadowColor='#00111b';
- if(hitUntil>visual)c.rotate(PI/4);
- c.fillStyle=pt?'#ff7756':'#fff';
- for(let j=0;j<4;j++){c.fillRect(5,-1,pt?9:5,2);c.rotate(PI*.5)}
- c.fillRect(-1,-1,2,2);c.restore()
+ const pt=lock&&view.project(lock.x,F.height(lock.x,lock.z)+lock.y+F.center(lock),lock.z);
+ const kick=p.gun?Math.max(0,p.fire/.24)**2:0;
+ const gap=(focused?4:p.running?12:p.moving?8:6)+9*kick;
+ c.save();c.translate(!focused&&pt?pt.x:w*.5,!focused&&pt?pt.y:h*.5);
+ c.shadowBlur=3;c.shadowColor='#00111b';
+ c.fillStyle=pt?'#ff7854':'#fffbed';
+ if(p.reload){
+   c.lineWidth=2.5;c.strokeStyle='#1a2b32';c.beginPath();c.arc(0,0,13,0,PI*2);c.stroke();
+   c.strokeStyle='#ffda91';c.beginPath();c.arc(0,0,13,-PI/2,PI*(1.5-2*p.reload/1.26));c.stroke()
+ }else if(!p.climb&&!p.dash){
+   c.fillRect(-1.35,-1.35,2.7,2.7);
+   for(let j=0;j<4;j++){c.fillRect(gap,-.88,pt?7:5,1.76);c.rotate(PI*.5)}
+   if(p.guard){
+     c.strokeStyle=p.parry>0?'#ffde8f':'#9edef0';c.lineWidth=2.4;
+     c.beginPath();c.arc(0,0,17,-PI*.83,-PI*.17);c.stroke()
+   }
+ }
+ if(hitUntil>visual){
+   c.rotate(PI/4);c.fillStyle='#ffdf9f';c.globalAlpha=min(1,(hitUntil-visual)*9);
+   for(let j=0;j<4;j++){c.fillRect(7+22*(hitUntil-visual),-1.24,8,2.48);c.rotate(PI*.5)}
+ }
+ c.restore()
  if(s.chapter===4&&s.time-s.transition<3.6){
    // Rejoin Ravi's original survey before the key appears on the live map.
    const assembled=view.railSheet,age=s.time-s.transition,pw=min(w*.43,h*.58),ph=pw*2/3;
@@ -5963,13 +6183,17 @@ function onKey(e){
  if(game.phase!=='field')return;
  const p=F.hero(game);
  if(k==='KeyM')show('map');
+ if(k==='KeyY'){
+   shoulderSide*=-1;
+   note(hindi?(shoulderSide===1?'दायाँ कंधा':'बायाँ कंधा'):(shoulderSide===1?'Right shoulder':'Left shoulder'));return
+ }
  if(k==='KeyQ'){setView(F.turn(p,goal(game)),.34,zoom)}
  if(net.active){
     if(observer()||hostPause&&net.guest)return;
     if(net.guest){
       if(k==='Space')jump=true;
       if(k==='KeyN')dodge=true;
-      if(k==='KeyF')click=true;
+      if(k==='KeyF'){click=true;taps.add(k)}
       if(k==='KeyP'){autoRun=!autoRun;note(autoRun?'Run enabled':'Walk enabled')}
       if(/^(Digit[1234]|Key[CERTGJ]|ShiftLeft|ShiftRight)$/.test(k)||k==='KeyP'&&autoRun)net.send({op:'button',k:k==='KeyP'?'stand':k});
       return
@@ -5983,7 +6207,7 @@ function onKey(e){
  if(k==='KeyC'&&!game.mounted)p.crouch=!p.crouch;
  if(k==='Digit1'||k==='Digit2'){F.equip(game,k==='Digit2');fx('tick')}
  if(k==='KeyR')F.reload(game);
- if(k==='KeyF')click=true;
+ if(k==='KeyF'){click=true;taps.add(k)}
  if(k==='KeyE'){
     const before=game.chapter,obj=F.interact(game);
     if(game.chapter!==before){setView(0,.29,zoom);save()}
@@ -6000,7 +6224,7 @@ $('buttons').onclick=()=>{
 };
 for(const keys of [
  {KeyZ:'↶',ArrowUp:'↑',KeyX:'↷',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',KeyM:'Map',KeyQ:'Face',Escape:'Ⅱ'},
- {KeyP:'Run',KeyN:'Dodge',KeyB:'Guard',Digit1:'Knife',Digit2:'Pistol',KeyR:'Reload',KeyC:'Hide',Space:'Jump',KeyF:'Attack',KeyT:'Scan',KeyG:'Crew',KeyE:'Use',Digit3:'Eat',Digit4:'Drink',KeyH:'Help'}
+ {KeyP:'Run',KeyY:'Side',KeyN:'Dodge',KeyB:'Guard',Digit1:'Knife',Digit2:'Pistol',KeyR:'Reload',KeyC:'Hide',Space:'Jump',KeyF:'Attack',KeyT:'Scan',KeyG:'Crew',KeyE:'Use',Digit3:'Eat',Digit4:'Drink',KeyH:'Help'}
 ]){
  const rack=document.createElement('div');$('pad').append(rack);
  for(const [key,label] of Object.entries(keys)){
@@ -6106,7 +6330,7 @@ function animate(now){
  }else if(mode==='play'){
    const right=+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),forward=+held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
    setView(yaw+(+held('KeyZ')-held('KeyX'))*min(.25,dt)*2.12,pitch+(+held('KeyK')-held('KeyI'))*min(.21,dt)*1.16,zoom+dt*3*(+held('Minus')-held('Equal')));
-   const input=dialog?{yaw}:{yaw,x:right,f:forward,jump,dodge,guard:held('KeyB'),boost:(autoRun&&game.phase==='field')||held('ShiftLeft','ShiftRight'),aim,tilt:pitch-.274,fire:shoot||click||held('KeyF'),assist:held('KeyF')};
+   const input=dialog?{yaw}:{yaw,x:right,f:forward,jump,dodge,guard:held('KeyB'),boost:(autoRun&&game.phase==='field')||held('ShiftLeft','ShiftRight'),aim,ray:aim?view.sight(pitch):null,tilt:pitch-.274,tap:click,fire:shoot||controls.has('KeyF'),assist:held('KeyF')};
    if(net.active)crewStep(dt,input);else F.advance(game,dt,input);
    jump=dodge=click=false;taps.clear();
    feedback();
@@ -6121,10 +6345,12 @@ function animate(now){
    }
    if(visual>foot){
       if(game.phase==='ride'){fx('steam');foot=visual+1.82/game.speed}
-      else if(p.moving&&!p.y){fx('foot',p.crouch?.25:1);foot=visual+(input.boost?.24:.36)}
+      else if(p.moving&&!p.y&&!p.climb&&!p.dash&&!game.mounted){
+         fx('foot',p.crouch?.25:p.running?1:.65);foot=visual+(p.running?.212:p.crouch?.41:aim?.31:.26)
+       }
    }
  }
- view.render(game,visual,mode,intro,yaw,pitch,aim,rich,zoom);
+ view.render(game,visual,mode,intro,yaw,pitch,aim,rich,zoom,shoulderSide);
  if(mode==='play'){hud();if(net.active)banner()}
  $('boot').hidden=true;
  requestAnimationFrame(animate)
