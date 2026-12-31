@@ -5196,6 +5196,24 @@ const CedarSync=(()=>{
  const valid=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
  const axis=v=>Number.isFinite(v)?F.clamp(v,-1,1):0;
  const button=/^(Digit[1234]|Key[CERTGJ]|ShiftLeft|ShiftRight|stand|fit[012]|put[0-7]|get[0-7]|depart)$/;
+ // The host holds the previous control state for 450 ms. Send immediate
+ // edges, sampled camera motion and a heartbeat for unchanged controls.
+ // If a frame stalls, bound queued motion without delaying action presses.
+ function keyStream(){
+   let last=-Infinity,buttons='',look='',received=-Infinity;
+   return {
+     frame(now){received=now},
+     due(v,now){
+       const next=[v.x,v.f,!!v.aim,!!v.guard,!!v.boost,!!v.fire,!!v.assist].join(',');
+       const ray=v.ray;
+       const camera=[v.yaw,v.tilt,ray?.side,ray?.lift,ray?.tilt,ray?.pan].map(n=>Math.round((n||0)*1000)).join(',');
+       const edge=v.jump||v.dodge||v.tap||buttons!==next;
+       const wait=look===camera||now-received>400?155:34;
+       if(!edge&&now-last<wait)return false;
+       buttons=next;look=camera;last=now;return true
+     }
+   }
+ }
  function input(s,seat,v){
    const id=s.seats[seat];
    if(!valid(id,3)||!s.units[id].hp||!v||typeof v!=='object')return;
@@ -5278,7 +5296,7 @@ const CedarSync=(()=>{
      return v
    })
  }
- return {read,start,advance,action,input,snapshot,restore}
+ return {read,start,advance,action,input,snapshot,restore,keyStream}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=CedarSync;
 
@@ -5470,7 +5488,7 @@ function cedarRoom(callbacks){
 </script>
 <script>
 // Client integration. Guests send movement and button presses only.
-let net,hostPause=false,nextCast=0,nextKeys=0,frameEvents=[],lastPacket=[],sentButtons='',blend=null;
+let net,hostPause=false,nextCast=0,keyStream=null,frameEvents=[],lastPacket=[],blend=null;
 const sync=CedarSync;
 function observer(){return net.active&&game.seats?.[net.seat]===-1}
 function banner(){
@@ -5492,7 +5510,7 @@ function crewPause(){
 }
 function startCrew(seed,seats,film){
  recentFire.length=0;PlayerBook.play();audioOn();clearInput();hostPause=false;panel='';dialog=null;autoRun=false;forestCue=0;
- frameEvents=[];lastPacket=[];nextCast=nextKeys=0;sentButtons='';blend=null;
+ frameEvents=[];lastPacket=[];nextCast=0;keyStream=sync.keyStream();blend=null;
  game=sync.start(seed,seats);
  if(net.guest)F.pilot(game,net.seat);
  free=true;$('pad').hidden=true;$('buttons').textContent='Show buttons';setView();hitUntil=hurtUntil=0;threat=null;
@@ -5513,10 +5531,7 @@ function castFrame(force=false){
  }
 }
 function sendButtons(v){
- const now=performance.now(),buttons=[v.x,v.f,+v.aim,+v.guard,+v.boost,+v.fire].join(',');
- if(now<nextKeys&&buttons===sentButtons&&!v.jump&&!v.dodge&&!v.tap)return;
- nextKeys=now+33;sentButtons=buttons;
- net.send({op:'keys',v})
+ if(keyStream.due(v,performance.now()))net.send({op:'keys',v})
 }
 function command(seat,m){
  if(mode!=='play'||hostPause||game.phase==='ended')return;
@@ -5538,6 +5553,7 @@ function receive(m){
  if(m.op==='film'&&mode==='intro'&&Number.isFinite(m.t)){if(Math.abs(intro-m.t)>.55)intro=F.clamp(m.t,0,FrostStory.duration);return}
  if(m.op==='pause'){hostPause=!!m.paused;clearInput();banner();return}
  if(m.op==='frame'){
+    keyStream.frame(performance.now());
     const old=game.chapter,previous=game.player,first=mode==='intro';
     if(first)field();
     const from=game.units.map(a=>[a.x,a.z,a.y,a.step]);
