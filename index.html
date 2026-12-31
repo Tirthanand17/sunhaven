@@ -1773,7 +1773,20 @@ const Frost=(()=>{
      }
    }
    while(best.prev&&!sight(p,best,.36,false))best=best.prev;
+   // A grid diagonal can clip the corner of a trunk even when its
+   // midpoint is clear. Don't send a runner back to the start cell.
+   if(!best.prev&&len>3){
+     const bearing=turn(p,goal);
+     for(const offset of [.45,-.45,.9,-.9,1.35,-1.35]){
+       const side=around(p,3,bearing+offset);
+       if(sight(p,side,.37,false))return side
+     }
+   }
    return best
+ }
+ function waypointCleared(a,point,goal){
+   const remaining=d(a,point);
+   return remaining<=.65||remaining<3&&sight(a,goal,.41,false)
  }
  function unit(id,team,x,z,type='human'){
    const hp={warden:170,boar:46,crocodile:91,anaconda:75,spider:48,flower:62,tree:128,bear:117,tiger:82,lion:86,boss:520}[type]||100;
@@ -1942,7 +1955,7 @@ const Frost=(()=>{
      const lane=lanes[teams.indexOf(a.team)];
      const home=a.team?{x:lane*35+random(s)*13-6,z:g.z+24+random(s)*26}:{x:g.x,z:g.z+7};
      const q=safe(around(home,a===hero(s)?0:3,a.id*2.09));
-     Object.assign(a,q,{home,waiting:false,go:null,path:null,target:-1,alert:0,seen:0,noise:0,retreat:null,interest:null,hidden:false,crouch:false,think:0,repath:0,vx:0,vz:0,y:0,vy:0,dash:0,climb:null,angle:0});
+     Object.assign(a,q,{home,waiting:false,go:null,path:null,target:-1,alert:0,seen:0,noise:0,retreat:null,interest:null,flank:null,heard:null,report:null,brave:0,treat:0,hidden:false,crouch:false,think:0,repath:0,vx:0,vz:0,y:0,vy:0,dash:0,climb:null,angle:0});
    }
    emit(s,'claim',['','','II · Find a fresh piece across the marsh','III · Last crew standing','IV · The railway map is complete'][s.chapter]);
    return true
@@ -2082,7 +2095,7 @@ const Frost=(()=>{
    a.cd=beast?1.38:a.gun?(me?.285:1.04+random(s)*.65):.54;a.fire=.24;
    a.angle=b?turn(a,b):yaw;a.aim=.47;
    if(!a.gun&&!beast)a.swing=a.swing===1?-1:1;
-     if(a.gun){a.mag--;a.noise=3.3;a.hidden=false}
+     if(a.gun){a.mag--;a.noise=3.3;a.hidden=false;a.report={x:a.x,z:a.z,when:s.time}}
    const dist=b?d(a,b):Infinity;
    const accuracy=me||beast||!a.gun?1:a.team===0?.5:.43;
    const hit=b&&(a.gun||abs(a.y-b.y)<2.1)&&dist<=range&&(b.type!=='warden'||dist<=12)&&visible(a,b)&&random(s)<accuracy;
@@ -2120,11 +2133,11 @@ const Frost=(()=>{
    if(n<scale*len*.25)a.repath=0
  }
  // Each bot has a two-item field kit. Crew gathering uses the shared bag separately.
- function gather(s,a,shared=false){
+ function gather(s,a,shared=false,priority=null){
    const me=hero(s);
    let best=null,cost=Infinity;
    for(const b of s.loot){
-     if(!b.n||abs(b.x-a.x)>34||abs(b.z-a.z)>34||!inZone(s,b))continue;
+     if(!b.n||priority&&b.k!==priority||abs(b.x-a.x)>34||abs(b.z-a.z)>34||!inZone(s,b)||b.z<s.front+8)continue;
      const ammo=b.k==='ammo',space=shared?(ammo?0:room(s,b.k)):ammo?(a.ammo<8?16:0):1-a.pack[b.k];
      if(!(space>0))continue;
      const dist=d(a,b);
@@ -2142,49 +2155,196 @@ const Frost=(()=>{
    if(!best)return false;
    a.go=best;a.state='Forage';return true
  }
- function cover(s,a,enemy){
-   let pick=null,best=30;
-   const check=(p,hide)=>{
-     const dist=d(p,a);
-     if(dist>18||!inZone(s,p)||abs(p.x)>352||p.z<s.front+9||hit(p.x,p.z,.44))return;
-     if(!hide&&sight(enemy,p))return;
-     const cost=dist+(hide?5:0)+(d(p,enemy)<d(a,enemy)?6:0)+(sight(a,p,.42,false)?0:4);
-     if(cost<best){best=cost;pick=p}
-   };
-   for(const q of rocks)if(abs(q.x-a.x)<20&&abs(q.z-a.z)<20)check(around(q,q.size*1.52+.65,turn(enemy,q)),false);
-   for(const q of huts)if(d(q,a)<24){
-     for(const sign of [-1,1]){check({x:q.x+sign*5.9,z:q.z},false);check({x:q.x+sign*3,z:q.z+Math.sign(q.z-enemy.z)*5.2},false)}
+ // Bot decisions only use positions observed this chapter. Store copies so
+ // a path or teammate's call cannot keep tracking someone behind a wall.
+ function squad(s,a){
+   return s.units.slice(a.team*3,a.team*3+3).filter(m=>m.hp>0&&!m.waiting)
+ }
+ function playerSeat(s,a){return s.seats?s.seats.includes(a.id):a.id===s.player}
+ function usable(s,q,margin=7){
+   return abs(q.x)<353&&inZone(s,q)&&q.z>=s.front+margin&&
+          !hit(q.x,q.z,.43)&&height(q.x,q.z)>.37
+ }
+ function signal(s,a,b){
+   const call={x:b.x,z:b.z,id:b.id,until:s.time+4.8,kind:'Sight'};
+   a.interest=call;
+   for(const m of squad(s,a)){
+     if(m===a||playerSeat(s,m)||d(m,a)>26||m.target>=0&&m.target!==b.id)continue;
+     if(m.interest?.id!==b.id&&m.interest?.until>s.time&&m.interest.kind==='Sight')continue;
+     m.interest={...call,kind:'Call'}
    }
-   for(const q of bushes)if(abs(a.x-q.x)<18&&abs(a.z-q.z)<18)check({x:q.x,z:q.z},true);
-   if(!pick){const p=around(a,11,turn(enemy,a));pick=safe({x:p.x,z:clamp(p.z,max(s.front+4,floorZ(s)+3),limitZ(s)-3)})}
+ }
+ function listen(s,a){
+   let nearest=null,cost=Infinity;
+   for(let i=0;i<30;i++){
+     const q=s.units[i];
+     if(q.team===a.team||q.waiting||q.hp<=0)continue;
+     const shot=q.noise>0&&q.report;
+     // The muzzle sound stays where it occurred. A runner leaves a shorter cue.
+     const p=shot||(!q.hidden&&q.running&&q.moving?q:null);
+     if(!p||!inZone(s,p))continue;
+     const dist=d(a,p);
+     if(dist>=(shot?(q.team===0?56:34):14)||dist>=cost)continue;
+     if(q.team===0&&s.time<s.rallyUntil&&dist>22)continue;
+     if(shot&&a.heard?.id===q.id&&a.heard.when===p.when)continue;
+     nearest={x:p.x,z:p.z,id:q.id,kind:shot?'Gunshot':'Steps',until:s.time+(shot?4.6:1.6),when:p.when};cost=dist
+   }
+   if(nearest){
+     a.interest=nearest;
+     if(nearest.kind==='Gunshot')a.heard={id:nearest.id,when:nearest.when}
+   }
+ }
+ function search(s,a){
+   const q=a.interest;
+   if(!q||q.until<=s.time||!inZone(s,q)||q.z<s.front+6){a.interest=null;return false}
+   a.target=-1;
+   if(d(a,q)>2.3&&!q.arrived){a.go={x:q.x,z:q.z};a.state='Investigate';return true}
+   if(!q.arrived){q.arrived=s.time;q.until=min(q.until,s.time+1.45);q.angle=a.angle}
+   a.angle=q.angle+sin((s.time-q.arrived)*4.1)*1.47;a.aim=.16;
+   a.go=null;a.state='Search';return true
+ }
+ function cover(s,a,enemy,avoid=null){
+   let pick=null,best=44;
+   const mates=squad(s,a),close=d(a,enemy);
+   const check=(p,kind)=>{
+     const travel=d(p,a);
+     if(travel>18||!usable(s,p,10)||avoid&&d(avoid,p)<2.8)return;
+     const gap=d(enemy,p);
+     if(gap<4.35||gap<min(close,10)-2.4)return;
+     const screened=!sight(enemy,p);
+     if(!screened&&kind==='solid')return;
+     if(!screened&&kind==='bush'&&gap<6)return;
+     const crowd=mates.some(m=>m!==a&&(d(m,p)<1.7||m.retreat&&d(m.retreat,p)<2.25));
+     const open=sight(a,p,.4,false);
+     const score=travel+(!screened?(kind==='bush'?5+min(4,a.noise*2):18):0)
+       +(gap<close?4:0)+(open?0:5)+(crowd?14:0)+max(0,s.front+18-p.z);
+     if(score<best){best=score;pick={x:p.x,z:p.z,kind:screened?'solid':kind}}
+   };
+   // Use the existing collision grid. Test the far side and both edges
+   // of each nearby obstacle, with space for the bot's collision radius.
+   const visited=new Set();
+   for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
+     const cells=grid.get(key(a.x+x*10,a.z+z*10));
+     if(!cells)continue;
+     for(const q of cells){
+       if(visited.has(q)||abs(q.x-a.x)>20||abs(q.z-a.z)>20)continue;
+       visited.add(q);
+       if(q.kind==='tree'||q.kind==='rock'||q.kind==='pillar'||q.kind==='crate'){
+         const dir=turn(enemy,q),radius=hypot(q.w,q.l)+.73;
+         check(around(q,radius,dir),'solid');
+         if(q.kind==='rock')for(const k of [-1,1])check(around(q,radius,dir+k*.39),'solid')
+       }
+     }
+   }
+   for(const q of huts)if(d(q,a)<24)for(const sign of [-1,1]){
+     check({x:q.x+sign*5.9,z:q.z},'solid');
+     for(const k of [-1,1])check({x:q.x+sign*3.7,z:q.z+k*5.14},'solid')
+   }
+   for(const q of bushes)if(abs(a.x-q.x)<18&&abs(a.z-q.z)<18)check(q,'bush');
+   if(!pick){
+     for(const angle of [0,.61,-.61,1.24,-1.24,2,-2]){
+       const q=around(a,11,turn(enemy,a)+angle);
+       check(q,'fallback')
+     }
+   }
    return pick
+ }
+ function withdraw(s,a,b,avoid){
+   const spot=cover(s,a,b,avoid);
+   if(!spot)return false;
+   a.path=null;a.repath=0;a.brave=s.time+9;
+   a.retreat={...spot,until:s.time+6.4,replanned:!!avoid};
+   return true
  }
  function recover(s,a,b){
    if(a.pack.water&&(a.energy<42||a.venom>0)){
      a.energy=100;a.venom=0;a.pack.water--
    }
-   if(b&&!a.retreat&&s.time>=(a.brave||0)&&(a.hp<45||a.reload>0&&d(a,b)<23)){
-     a.retreat={...cover(s,a,b),until:s.time+6};a.repath=0;a.brave=s.time+10
+   const distance=b?d(a,b):Infinity;
+   if(a.retreat&&(a.retreat.until<=s.time||!usable(s,a.retreat,7)))a.retreat=null;
+   const reload=a.reload>0&&distance<23;
+   if(b&&!a.retreat&&s.time>=(a.brave||0)&&distance>3.1&&(a.hp<45||reload||a.hp<69&&a.rest>2.35&&distance<23)){
+      withdraw(s,a,b,null)
    }
-   if(a.retreat&&a.retreat.until<s.time)a.retreat=null;
-   const sheltered=a.retreat&&d(a,a.retreat)<1.3;
-   if(a.retreat&&!sheltered){a.state='Retreat';a.go=a.retreat;a.target=-1;return true}
-   if(!a.rest&&a.hp<=74&&(!b||sheltered)&&!a.pack.food&&!a.team&&s.stock.food>need.food){
-     s.stock.food--;a.pack.food++
+   let r=a.retreat;
+   if(r&&distance<3.7){a.retreat=null;a.treat=0;return false}
+   let reached=r&&d(a,r)<.8;
+   const concealed=()=>!a.noise&&distance>4&&conceal({...a,crouch:true});
+   if(reached&&b&&!concealed()){
+     // A flank spoiled this spot. Try one new shelter before fighting back.
+     if(r.replanned||!withdraw(s,a,b,r)){a.retreat=null;a.treat=0;return false}
+     r=a.retreat;reached=false
    }
-   if(!a.rest&&a.hp<=74&&a.pack.food&&(!b||sheltered)){
-     a.hp=min(100,a.hp+30);a.pack.food--;a.rest=5;a.treat=s.time+1.1;
-     if(!a.team)emit(s,'take',s.nameSet[a.id]+' ate rations · +30 HP')
+   if(r&&!reached){a.state='Retreat';a.go=r;a.target=-1;return true}
+   const quiet=!b||reached&&concealed();
+   if(quiet&&!a.rest&&a.hp<=74){
+     if(!a.pack.food&&!a.team&&s.stock.food>need.food){s.stock.food--;a.pack.food++}
+     if(a.pack.food){
+       const gain=min(30,100-a.hp);
+       a.hp+=gain;a.pack.food--;a.rest=5;a.treat=s.time+1.1;
+       if(!a.team)emit(s,'take',s.nameSet[a.id]+' ate rations · +'+gain+' HP')
+     }
    }
-   if(sheltered||s.time<a.treat){
+   if(reached){
+     r.settled??=s.time;
+     if(s.time-r.settled>1.05&&!a.reload&&!(a.hp<=74&&a.pack.food&&a.rest)&&!(s.time<a.treat)){
+       a.retreat=null;return false
+     }
+   }
+   if(reached||s.time<a.treat&&quiet){
      a.state=s.time<a.treat?'Healing':'Cover';a.crouch=true;a.target=-1;
-     if(b&&d(a,b)<4){a.retreat=null;a.crouch=false;a.target=b.id;return false}
+     if(a.interest?.until>s.time){a.angle=turn(a,a.interest);a.aim=.12}
      return true
    }
    return false
  }
+ // Fixed roles are reassigned when the lead member falls or withdraws.
+ function formation(s,a,b,near){
+   const mates=squad(s,a).filter(m=>!m.retreat&&!m.stun&&m.mag&&d(m,b)<38&&
+      (m===a||m.target===b.id||m.interest?.id===b.id&&m.interest.until>s.time));
+   const rank=mates.indexOf(a);
+   const dist=d(a,b),base=turn(b,a);
+   if(rank<0||mates.length<2||dist<7||dist>34)return false;
+   if(rank===0){
+     a.state='Cover fire';
+     if(dist>near+6){
+       const point=around(b,near+4,base);
+       if(usable(s,point))a.go=point;else return false
+     }
+     else if(!a.noise&&conceal({...a,crouch:true}))a.crouch=true;
+     a.angle=turn(a,b);a.aim=.32;
+     return true
+   }
+   const wing=((s.seed+a.team)%2===0?1:-1)*(rank===1?1:-1);
+   const offset=turn(b,mates[0]);
+   const prior=a.flank;
+   if(prior&&prior.id===b.id&&prior.wing===wing&&prior.until>s.time&&usable(s,prior)&&sight(prior,b)){
+     if(d(a,prior)>1.15){a.go=prior;a.state='Flank'}else a.state='Defend';
+     return true
+   }
+   for(const shift of [.78,.54,.33]){
+     const point=around(b,near+1,offset+wing*shift);
+     if(!usable(s,point,9)||!sight(point,b)||d(point,a)>26||mates.some(m=>m!==a&&d(point,m)<2.7))continue;
+     a.flank={...point,until:s.time+2.5,id:b.id,wing};
+     a.go=a.flank;a.state='Flank';a.repath=0;return true
+   }
+   return false
+ }
+ function assistMate(s,a){
+   if(!a.pack.food||a.hp<70||a.rest>0)return false;
+   const patient=squad(s,a).find(m=>m!==a&&!playerSeat(s,m)&&m.hp<45&&
+     !m.pack.food&&d(m,a)<9&&m.z>s.front+12&&(m.retreat||m.rest===0));
+   if(!patient)return false;
+   if(d(a,patient)<2.35&&sight(a,patient,0,false)){
+     a.pack.food--;patient.pack.food++;a.state='Assist';return true
+   }
+   if(patient.retreat&&d(a,patient.retreat)<13){
+     a.go={x:patient.retreat.x,z:patient.retreat.z};a.state='Assist';return true
+   }
+   return false
+ }
  function decide(s,a){
-   const me=hero(s),beast=a.team<0,friend=a.team===0,guard=a.type==='warden';
+   const me=hero(s),beast=a.team<0,friend=a.team===0,guard=a.type==='warden',last=a.target;
    if(a.type==='boss'){a.go=station;a.target=-1;return}
    const reach=beast?(guard?19:a.type==='flower'?17:a.type==='tree'&&s.chapter>=3?24:15):friend?33:38;
    let b=null,cost=Infinity;
@@ -2198,7 +2358,10 @@ const Frost=(()=>{
      if(beast&&d(v,a.home)>(guard?28:24))continue;
      if(v.team<0&&!['warden','boss','flower'].includes(v.type)&&v.target<0&&dist>8)continue;
      if(v.type==='warden'&&dist>20)continue;
-     const rank=dist+(v.id===a.target?-4:0);
+     const shared=!beast&&a.interest?.id===v.id&&a.interest.until>s.time;
+     if(a.team>0&&dist>16&&!a.alert&&!shared&&v.id!==a.target&&!v.noise&&
+        abs(diff(a.angle,turn(a,v)))>2.16)continue;
+     const rank=dist+(v.id===a.target?-4:0)-(shared?2:0);
      if(friend&&me.crouch&&!me.noise&&!s.order&&dist>5&&!a.alert)continue;
      if(rank<cost&&visible(a,v)){cost=rank;b=v}
    }
@@ -2208,30 +2371,36 @@ const Frost=(()=>{
      if(a.ammo&&!a.mag){a.gun=true;reload(s,a)}
    }
    const emergency=a.z<s.front+14;
-   if(emergency){a.state='Run';a.retreat=null;a.go={x:a.x,z:min(limitZ(s)-1,s.front+38)};return}
-   if(!beast&&!friend&&b&&b.team>=0){
-     // Share a sighting, never the live position of a survivor who broke contact.
-     const sighting={x:b.x,z:b.z,until:s.time+5.5};
-     for(const mate of alive(s,a.team))if(!mate.waiting&&d(a,mate)<26)mate.interest=sighting
+   if(emergency){
+     a.state='Run';a.retreat=a.interest=a.flank=null;a.target=-1;
+     a.go={x:a.x,z:min(limitZ(s)-1,s.front+38)};return
    }
+   if(!beast&&b)signal(s,a,b);
    if(!beast&&recover(s,a,b))return;
+   if(friend&&s.order===1&&s.hold&&d(a,s.hold)>4.2&&inZone(s,s.hold)){
+      a.go=s.hold;a.state='Hold';return
+   }
    if(b){
       const dist=d(a,b);
       if(!beast){
-        a.gun=!!(a.mag||a.ammo)&&dist>2.4;a.state=dist<15?'Defend':'Flank';
+        a.gun=!!(a.mag||a.ammo)&&dist>2.4;a.state=dist<15?'Defend':'Advance';
+        if(a.team>0&&a.gun&&last!==b.id&&!a.alert&&dist>6){
+          // Face the new threat and raise the pistol before a first shot.
+          a.angle=turn(a,b);a.aim=.53;
+          a.cd=max(a.cd,.31+.055*(a.id%3))
+        }
         if(!a.gun&&dist<3&&b.fire>0&&random(s)<.42){a.guard=true;a.angle=turn(a,b);a.state='Guard';return}
       }
       const near=a.gun?(b.type==='warden'?9:friend?14:12):1.65;
-      if(dist>near){
-        a.go=b;
-        // One member holds the line while a wing moves to a clear firing angle.
-        if(a.team>0&&a.gun&&a.id%3!==0&&dist>16&&dist<32&&b.team===0){
-          const wing=((s.seed+a.team)%2===0?1:-1)*(a.id%3===1?1:-1);
-          const flank=around(b,near,turn(b,a)+wing*.76);
-          if(inZone(s,flank)&&!hit(flank.x,flank.z)&&flank.z>s.front+9)a.go=flank
-        }
+      if(friend&&s.order===1){
+        a.state='Hold';a.angle=turn(a,b);a.aim=.28;return
       }
-      else if(a.gun&&dist>5&&sin(s.time*.72+a.id)>.4)a.go=around(a,4,turn(a,b)+PI/2);
+      if(a.team>0&&a.gun&&b.team>=0&&formation(s,a,b,near))return;
+      if(dist>near)a.go=beast?b:{x:b.x,z:b.z};
+      else if(a.gun&&dist>5&&sin(s.time*.72+a.id)>.4){
+        const step=around(a,4,turn(a,b)+(a.id%2?1:-1)*PI/2);
+        if(usable(s,step))a.go=step
+      }
       return
    }
    if(beast){
@@ -2240,9 +2409,13 @@ const Frost=(()=>{
      else if(!guard&&sin(s.time*.38+a.id)>0)a.go=around(a.home,5,s.time*.17+a.id);
      return
    }
+   if(friend&&s.order!==1&&assistMate(s,a))return;
+   if(!friend){
+     if(!a.interest||a.interest.until<=s.time)listen(s,a);
+     if(a.hp<65&&!a.pack.food&&gather(s,a,false,'food'))return;
+     if(assistMate(s,a)||search(s,a))return
+   }
    if((!friend||s.order!==1&&d(a,me)<16)&&gather(s,a))return;
-   if(a.team!==0&&!(s.time<s.rallyUntil)&&(me.noise>0&&d(a,me)<66||me.running&&!me.hidden&&me.moving&&d(a,me)<15))a.interest={x:me.x,z:me.z,until:s.time+6};
-   if(a.interest?.until>s.time&&d(a,a.interest)>2){a.go=a.interest;a.state='Investigate';return}
    if(friend&&s.order===3&&gather(s,a,true))return;
    if(friend){
      a.state=orders[s.order];let destination=me;
@@ -2250,10 +2423,13 @@ const Frost=(()=>{
      if(s.order===2&&!s.ready&&rivals(s).length){
        const enemies=rivals(s).filter(a=>!a.waiting);
        destination=enemies.sort((p,q)=>d(me,p)-d(me,q))[0];
-       if(destination.hidden)destination=me
+       if(!destination||destination.hidden||!inZone(s,destination))destination=me
      }
      if(d(a,destination)>3.2)a.go=destination;
-     else if(d(a,destination)<1.6)a.go=around(destination,3,a.id*2+1);
+     else if(d(a,destination)<1.6){
+       const space=around(destination,3,a.id*2+1);
+       if(usable(s,space))a.go=space
+     }
    }else{
      const t=s.time-(s.transition||0),g=gate(s)||station;
      const f=clamp(t/65,0,1),center={x:lerp(a.home.x,g.x+cos(a.team*1.9)*21,f),z:lerp(a.home.z,g.z-26,f)};
@@ -2279,7 +2455,11 @@ const Frost=(()=>{
     }
     if(a.team<0&&(!s.seats||!alive(s,0).some(v=>d(v,a)<80))&&d(a,hero(s))>80&&!a.alert&&a.think<=0&&!s.units.slice(0,30).some(p=>p.team>0&&p.hp&&abs(p.x-a.x)<25&&abs(p.z-a.z)<25)){a.think=1.5;a.moving=false;a.go=null;a.target=-1;return}
     if(a.think<=0){
+      const previousState=a.state,previousTarget=a.target;
       a.think=.23+random(s)*.16;a.guard=false;decide(s,a);
+      if(a.team>=0&&(a.state!==previousState||a.target!==previousTarget)){
+        a.path=null;a.repath=0
+      }
       if(a.type==='flower')a.go=null;
       if(a.go&&a.repath<=0){a.path=detour(a,a.go);a.repath=.65+random(s)*.22}
       else if(!a.go)a.path=null;
@@ -2287,24 +2467,29 @@ const Frost=(()=>{
     }
     const target=s.units[a.target];
     if(target&&target.hp>0&&!target.waiting&&!a.guard){
-      a.crouch=false;
+      if(a.state!=='Cover fire')a.crouch=false;
       if(a.type==='flower'&&a.cd<=0&&d(a,target)>2.5&&d(a,target)<18&&visible(a,target)){
         a.angle=turn(a,target);a.cd=2.8;a.fire=.43;spit(s,a,target,8);
         if(s.chapter>=2){spit(s,a,target,6,-.161);spit(s,a,target,6,.161)}
       }
       if(d(a,target)<(a.gun?(target.type==='warden'?12:36):a.team<0?2.5:2.8)&&a.cd<=0&&visible(a,target))attack(s,a,target,0)
     }
-    const goal=a.path&&d(a,a.path)>.65?a.path:a.go;
+    // Once clear of an obstacle, retire its waypoint. Otherwise the next
+    // stride can carry a runner outside the arrival radius and backtrack.
+    if(a.path&&a.go&&a.path!==a.go&&waypointCleared(a,a.path,a.go)){
+      a.path=null;a.repath=0
+    }
+    const goal=a.path||a.go;
     let speed=a.team===0?(d(a,hero(s))>11?7:5.2):a.team<0?(['tiger','lion','spider'].includes(a.type)?5.4:a.type==='tree'?1.65:a.type==='warden'?4.65:3.15):a.target>=0?3.15:3.64;
     if(a.team<0&&a.target<0)speed*=.45;
     if(a.team>=0){
       if(a.state==="Retreat"||a.state==="Run")speed=8.5;
-      else if(a.state==="Flank")speed=5.6;
+      else if(a.state==="Flank"||a.state==="Advance")speed=5.6;
       if(a.energy<=0)speed*=.68;
       a.energy=clamp(a.energy-dt*(a.moving?.42:.1),0,100)
     }
     if(a.team===0&&s.mounted&&d(a,hero(s))>10)speed=15;
-    if(a.team===0&&s.order===0&&hero(s).crouch&&!a.alert)a.crouch=true;
+    if(a.team===0&&s.order===0&&hero(s).crouch&&!a.alert&&!a.retreat&&a.state!=='Run')a.crouch=true;
 
     if(goal&&a.go&&d(a,goal)>.44)move(a,goal.x-a.x,goal.z-a.z,dt,a.crouch?speed*.46:speed);
     else a.moving=false;
@@ -2573,6 +2758,11 @@ const Frost=(()=>{
    if(lost){end(s,false,'The ice sealed a train part inside a locker.');return}
    if(cutoff.z<=s.front){end(s,false,cutoff.name+' froze before you could get through.');return}
    const p=hero(s),boost=input.boost&&!input.aim&&!(input.guard&&!p.gun)&&!s.winded&&!p.crouch&&s.stamina>0&&s.thirst>15;
+   if(s.order===1&&s.hold&&s.hold.z<s.front+15){
+     s.order=0;
+     for(const mate of alive(s,0))if(!playerSeat(s,mate)){mate.think=0;mate.path=null;mate.repath=0}
+     emit(s,'tick','Ice near the hold point · Crew following')
+   }
    worldStep(s,p,dt);s.scan=max(0,s.scan-dt);
    if(!s.seats){
      s.drink=max(0,s.drink-dt);s.hunger=max(0,s.hunger-dt*.108);s.thirst=max(0,s.thirst-dt*(boost?.21:.155));
@@ -2619,7 +2809,7 @@ const Frost=(()=>{
      delete s.puzzles;s.front=ice(s.time);return s
    }catch{return null}
  }
- return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour}
+ return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour,waypointCleared}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Frost;
 
@@ -5845,7 +6035,7 @@ function show(name,obj=null){
     row('Eat and heal · drink','3 &nbsp; / &nbsp; 4')+
     row('G · Crew orders','Follow, hold, hunt, gather')+
     row('Incoming fire','Amber arc = gunshot · red arrow = damage')+row('Map shortcuts','Click a supply to track it. Blue dashes show the freeze front in 30 seconds.')+
-    row('T · Locate rivals','Shows positions for 7 seconds')+
+    row(hindi?'T · स्कैन':'T · Scan rivals',hindi?'7 सेकंड तक पास के विरोधियों की गतिविधि देखो। ! का अर्थ है निशाना तुम्हारी ओर है।':'See nearby rivals’ actions for 7 seconds. ! means a visible rival is aiming at you.')+
     row('Map · face marker · pause','M then click &nbsp; / &nbsp; Q &nbsp; / &nbsp; Esc')+
     '<p>Reserve 3 food, 3 water, 4 wood, 5 coal and a coat. Three parts have separate slots. Stop the Hollow King before the bridge falls. W adds steam, S cools the engine. If you fall, control passes to a teammate.</p>';
    actions=btn('close',mode==='menu'?'Back':'Return',true)+options
@@ -6033,13 +6223,41 @@ function chart(canvas,full){
  c.beginPath();c.moveTo(0,14);c.lineTo(10,-11);c.lineTo(0,-6);c.lineTo(-10,-11);c.closePath();c.fill();c.stroke();c.restore()
 }
 function goal(s){return F.route(s)}
+// Tactical cues use replicated state. The scan never extends an enemy's
+// vision, and the warning only appears for an actual visible attacker.
+const tacticNames={
+  'Cover fire':'Cover fire',Flank:'Flanking',Advance:'Advancing',Retreat:'Retreating',Cover:'In cover',Healing:'Healing',
+  Guard:'Guarding',Assist:'Helping',Run:'Fleeing ice',Investigate:'Investigating',Search:'Searching',
+  Forage:'Gathering',Defend:'Defending',Ambush:'Hiding',Patrol:'Patrolling',Reload:'Reloading'
+};
+const hindiTactics={
+  'Cover fire':'साथी को बचा रहा है',Flank:'घेर रहा है',Advance:'आगे बढ़ रहा है',Retreat:'पीछे हट रहा है',Cover:'आड़ में',Healing:'इलाज',
+  Guard:'बचाव',Assist:'मदद',Run:'बर्फ़ से बचाव',Investigate:'तलाश',Search:'खोज',
+  Forage:'सामान की खोज',Defend:'रक्षा',Ambush:'छिपा है',Patrol:'गश्त',Reload:'रीलोड',
+  Follow:'साथ',Hold:'रुकना',Hunt:'पीछा',Gather:'संग्रह',Player:'खिलाड़ी'
+};
+function tactic(a){
+ const k=a.reload&&a.state!=='Retreat'?'Reload':a.state;
+ return (hindi?hindiTactics[k]:tacticNames[k])||k
+}
 function overlay(){
  const s=game,p=F.hero(s),w=innerWidth,h=innerHeight,can=$('markers'),c=can.getContext('2d');
  if(can.width!==w||can.height!==h){can.width=w;can.height=h}
  c.clearRect(0,0,w,h);if(s.phase!=='field')return;
- const label=(pos,str,col,size=12)=>{
+ const occupied=[];
+ const label=(pos,str,col,size=12,tag=false)=>{
    if(!pos)return;c.font='bold '+size+'px Segoe UI';c.textAlign='center';c.lineJoin='round';c.lineWidth=3.6;c.strokeStyle='#021f22e8';c.fillStyle=col;
-   c.strokeText(str,pos.x,pos.y);c.fillText(str,pos.x,pos.y)
+   const half=c.measureText(str).width*.5+6,x=pos.x;
+   let y=pos.y;
+   if(tag){
+     for(let i=0;i<4&&occupied.some(q=>abs(q.x-x)<q.half+half&&abs(q.y-y)<22);i++)y-=22;
+     if(y!==pos.y){
+       c.beginPath();c.moveTo(x,pos.y);c.lineTo(x,y+5);c.strokeStyle='#ebf5eb88';c.lineWidth=1;c.stroke()
+     }
+     c.fillStyle='rgba(8,19,25,.82)';c.fillRect(x-half,y-size-2,half*2,size+7);
+     c.fillStyle=col;c.fillText(str,x,y)
+   }else{c.strokeText(str,x,y);c.fillText(str,x,y)}
+   occupied.push({x,y,half});pos.y=y
  };
  if(hurtUntil>visual||p.z-s.front<15){
    const g=c.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.57);
@@ -6065,11 +6283,15 @@ function overlay(){
    if(a.waiting||a===p||!a.hp)continue;
    const range=F.d(a,p);if(range>60)continue;
    const ally=a.team===0;
-   if(!ally&&a.type!=='boss'&&!a.seen&&(range>(a.type==='warden'?29:19)||!F.visible(p,a)))continue;
+   const alerted=a.team>0&&a.target===p.id&&a.gun&&a.aim>0&&range<36&&!a.reload&&F.visible(p,a);
+   if(!ally&&!alerted&&a.type!=='boss'&&!a.seen&&(range>(a.type==='warden'?29:19)||!F.visible(p,a)))continue;
    const name=a.team<0?({tiger:'Tiger',lion:'Lion',anaconda:'Anaconda',bear:'Bear',crocodile:'Crocodile',tree:'Rootwalker',flower:'Venom bloom',spider:'Glass spider',boss:'Hollow King',boar:'Boar',warden:'Frost warden'})[a.type]:s.nameSet[a.id];
    const pos=view.project(a.x,F.height(a.x,a.z)+a.y+(a.type==='boss'?5.9:a.type==='warden'?3.49:a.team<0?1.55:2.35),a.z);
    if(!pos)continue;
-   label(pos,name+(ally?'':'  '+round(range)+'m')+(a.type==='warden'&&range>12?' · Shielded beyond 12 m':''),F.colors[a.team]||'#ffce92',13);
+   const scanned=a.team>0&&s.scan>18&&a.seen>0&&range<=50;
+   const labelText=(alerted?'!  ':'')+name+(ally?'':'  '+round(range)+'m')+
+     (scanned?'  ·  '+tactic(a):a.type==='warden'&&range>12?' · Shielded beyond 12 m':'');
+   label(pos,labelText,alerted?'#ffb379':scanned?'#ecf4f3':F.colors[a.team]||'#ffce92',13,alerted||scanned);
    if(a.hp<a.max){c.fillStyle='#001e22';c.fillRect(pos.x-21,pos.y+4,42,4);c.fillStyle=F.colors[a.team]||'#ff9256';c.fillRect(pos.x-21,pos.y+4,42*a.hp/a.max,4)}
  }
  const markedCases=new Set();
@@ -6149,14 +6371,14 @@ function hud(){
    set('team',(!net.active&&p.id===0?'Cedar':s.nameSet[p.id])+'  ·  '+Math.ceil(p.hp)+' HP     /     G  '+orders[s.order]);
    $('health').style.width=p.hp+'%';$('energy').style.width=s.stamina+'%';
    set('needs','3  Food '+Math.ceil(s.hunger)+'%     ·     4  Water '+Math.ceil(s.thirst)+'%');
-   set('friends',F.alive(s,0).filter(a=>a!==p).map(a=>s.nameSet[a.id]+' '+Math.ceil(a.hp)+' HP · '+a.state).join('    /    '));
+   set('friends',F.alive(s,0).filter(a=>a!==p).map(a=>s.nameSet[a.id]+' '+Math.ceil(a.hp)+' HP · '+tactic(a)).join('    /    '));
    html('stocks',stockLine());
    const m=goal(s),a=F.diff(F.turn(p,m),yaw);
    $('needle').hidden=F.d(m,p)<.05;set('bearing',ValleyCamera.heading(yaw));set('heading',F.d(m,p)<.05?m.name:m.name+'  ·  '+round(F.d(m,p))+' m   /   Q');
    $('needle').style.transform='rotate('+(-a)+'rad)';
    const item=F.context(s);set('prompt',panel||!item||item.kind==='train'&&s.guardian==='attacking'?'':'E   '+item.label)
  }else{set('prompt','');set('heading','')}
- set('style',ride?'Steam pressure':p.climb?'Climbing':p.perch!=null?'Lookout':p.guard?'Knife guard':p.dash?'Dodging':p.venom?'Poisoned · Drink (4)':s.mounted?'Mounted · J':s.thirst<16?'Dehydrated · Drink (4)':p.running?'Running':s.winded?'Catching breath':s.drink>0?'Energy + '+Math.ceil(s.drink)+'s':p.hidden?'Hidden':p.noise?'Exposed':p.crouch?'Crouched':s.scan?'Radio  '+Math.ceil(s.scan)+'s':autoRun?'Run enabled · P':'Shift run  /  P toggle');
+ set('style',ride?'Steam pressure':p.climb?'Climbing':p.perch!=null?'Lookout':p.guard?'Knife guard':p.dash?'Dodging':p.venom?'Poisoned · Drink (4)':s.mounted?'Mounted · J':s.thirst<16?'Dehydrated · Drink (4)':p.running?'Running':s.winded?'Catching breath':s.drink>0?'Energy + '+Math.ceil(s.drink)+'s':p.hidden?'Hidden':p.noise?'Exposed':p.crouch?'Crouched':s.scan>18?(hindi?'स्कैन  ':'Scan  ')+Math.ceil(s.scan-18)+'s':s.scan?(hindi?'रेडियो  ':'Radio  ')+Math.ceil(s.scan)+'s':autoRun?'Run enabled · P':'Shift run  /  P toggle');
  set('weapon',ride?round(s.heat)+'%  ·  '+round(s.speed*3.6)+' km/h':p.reload?'Reloading…':p.gun?'Pistol   '+p.mag+' / '+p.ammo:'Knife');
  $('weapon').style.color=!ride&&p.gun&&p.mag<=2?'#ffc083':'';
  set('trainInfo',ride?'W Steam   /   S Brake':p.gun&&!p.reload&&p.mag<=2?(p.ammo?'Low magazine · R to reload':'Last rounds · 1 for knife'):p.dodgeCD>0?'Dodge ready in '+p.dodgeCD.toFixed(1)+' s':p.gun?'1 Knife · R Reload · N Dodge':'2 Pistol · B Guard · N Dodge');
