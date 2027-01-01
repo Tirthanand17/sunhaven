@@ -5754,6 +5754,59 @@ const CedarSync=(()=>{
    state.events=events.slice(-26);state.log=s.log;
    return state
  }
+ // Each guest has an independent baseline on the reliable, ordered channel.
+ // Compare against the last successful send, never a dropped simulation tick.
+ function changes(before,next){
+   const delta={rows:[]};
+   for(const k of Object.keys(next)){
+     if(k!=='actors'&&JSON.stringify(next[k])!==JSON.stringify(before[k]))delta[k]=next[k]
+   }
+   for(const [i,row] of next.actors.entries()){
+     const prev=before.actors[i],patch=[i];
+     for(let j=0;j<row.length;j++){
+       const v=row[j];
+       if(v===prev[j]||typeof v==='object'&&JSON.stringify(v)===JSON.stringify(prev[j]))continue;
+       patch.push(j,v)
+     }
+     if(patch.length>1)delta.rows.push(patch)
+   }
+   return delta
+ }
+ function expand(before,delta){
+   if(!before||!Array.isArray(delta?.rows)||delta.rows.length>before.actors.length)throw Error('Invalid state update');
+   const next={...before,actors:before.actors.slice()};
+   for(const key of Object.keys(delta)){
+     if(key==='rows')continue;
+     if(key==='actors'||!Object.hasOwn(before,key))throw Error('Unknown state field');
+     next[key]=delta[key]
+   }
+   for(const patch of delta.rows){
+     if(!Array.isArray(patch)||!valid(patch[0],next.actors.length)||patch.length%2!==1||
+       patch.length>2*motion.length+1)throw Error('Invalid actor update');
+     const row=next.actors[patch[0]]=before.actors[patch[0]].slice();
+     for(let i=1;i<patch.length;i+=2){
+       if(!valid(patch[i],motion.length))throw Error('Invalid actor field');
+       row[patch[i]]=patch[i+1]
+     }
+   }
+   return next
+ }
+ function delivery(){
+   let previous=null,sent=0,ack=0;
+   return {
+     receive(seq){if(Number.isSafeInteger(seq)&&seq>ack&&seq<=sent)ack=seq},
+     push(state,paused,send){
+       const end=state.phase==='ended';
+       if(!end&&ack&&sent-ack>=2)return false;
+       const msg={op:'frame',paused,seq:sent+1};
+       // An unacknowledged first frame also works with older guests.
+       if(!ack||end||state.chapter!==previous.chapter)msg.state=state;
+       else msg.delta=changes(previous,state);
+       if(!send(JSON.stringify(msg)))return false;
+       previous=state;sent++;return true
+     }
+   }
+ }
  function restore(s,state,seat){
    if(!state||state.actors?.length!==s.units.length||state.seats?.length!==3||!valid(state.lead,3)||
       !valid(state.chapter-1,4)||state.extra?.length>260||state.quantities?.length!==s.initialLoot+state.extra?.length||
@@ -5800,7 +5853,7 @@ const CedarSync=(()=>{
      return v
    })
  }
- return {read,start,advance,action,input,snapshot,restore,keyStream}
+ return {read,start,advance,action,input,snapshot,restore,keyStream,delivery,expand}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=CedarSync;
 
@@ -5823,10 +5876,18 @@ function cedarRoom(callbacks){
    }))
  }
  function send(l,msg){
-   if(!l||l.dc?.readyState!=='open'||l.dc.bufferedAmount>100000&&typeof msg==='string'&&!msg.includes('"phase":"ended"'))return false;
+   if(!l||l.dc?.readyState!=='open'||l.dc.bufferedAmount>18000&&typeof msg==='string'&&!msg.includes('"phase":"ended"'))return false;
    try{l.dc.send(typeof msg==='string'?msg:JSON.stringify(msg));return true}catch{return false}
  }
  function shout(msg){for(const l of links.values())send(l,msg)}
+ function broadcast(state,paused){
+   // Detach in-place edits to inventories, shots and other shared arrays.
+   const frame=JSON.parse(JSON.stringify(state));
+   for(const l of links.values()){
+     l.frames??=C.delivery();
+     l.frames.push(frame,paused,packet=>send(l,packet))
+   }
+ }
  function clearLink(l){
    if(!l)return;clearTimeout(l.timeout);clearTimeout(l.grace);
    l.pc.onconnectionstatechange=null;if(l.dc){l.dc.onmessage=null;l.dc.onclose=null;l.dc.close()}
@@ -5901,6 +5962,7 @@ function cedarRoom(callbacks){
        const m=C.read(e.data,role==='host'?740:62000);
        if(!m||typeof m!=='object')throw Error();
        if(role==='host'){
+         if(m.op==='received'){l.frames?.receive(m.seq);return}
          if(started)callbacks.command(l.seat,m);return
        }
        if(m.op==='seat'&&!started&&[1,2].includes(m.seat)){seat=m.seat;return}
@@ -5908,7 +5970,14 @@ function cedarRoom(callbacks){
        if(m.op==='start'&&!started&&seat&&Number.isInteger(m.seed)&&m.seed>=0&&m.seed<=4294967295){
          started=true;box.close();callbacks.begin(m.seed,m.seats,!!m.film);return
        }
-       if(started)callbacks.receive(m)
+       if(started){
+         if(m.op==='frame'){
+           if(m.delta)m.state=C.expand(l.previous,m.delta);
+           l.previous=m.state
+         }
+         callbacks.receive(m);
+         if(m.op==='frame'&&Number.isSafeInteger(m.seq))send(l,{op:'received',seq:m.seq})
+       }
      }catch(err){console.warn('Co-op message declined',err.message);lost(l)}
    }
  }
@@ -5986,7 +6055,7 @@ function cedarRoom(callbacks){
     }
    },get active(){return started},get guest(){return started&&role==='guest'},get seat(){return seat},
    get open(){return box.open},get count(){return 1+links.size},
-   send(msg){return send(links.get(0),msg)},tell(i,msg){return send(links.get(i),msg)},shout}
+   send(msg){return send(links.get(0),msg)},tell(i,msg){return send(links.get(i),msg)},shout,broadcast}
 }
 
 </script>
@@ -6030,8 +6099,7 @@ function castFrame(force=false){
  if(mode==='intro')net.shout({op:'film',t:intro});
  else{
    F.pilot(game,game.lead);
-   const msg=JSON.stringify({op:'frame',state:sync.snapshot(game,frameEvents),paused:hostPause});
-   net.shout(msg);frameEvents=[]
+   net.broadcast(sync.snapshot(game,frameEvents),hostPause);frameEvents=[]
  }
 }
 function sendButtons(v){
