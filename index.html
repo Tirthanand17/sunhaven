@@ -227,12 +227,42 @@ body:has(#netBanner:not(:empty)) #feed{top:max(25%,calc(var(--p) + 9.8em))}
 #home .preferences button:is(:hover,:focus-visible){border-color:#ebc796!important;color:#ffdda9}
 @media(max-aspect-ratio:1/1){#home .preferences{inset:var(--p) var(--p) auto;max-width:none;flex-direction:row;align-items:start;justify-content:flex-end;font-size:.79em}#home .preferences button{min-width:0;overflow-wrap:anywhere}#home section{margin-top:6vh;max-height:69vh}}
 #panel.pause .displayNote{font-size:.88em;color:#b7c9d2;margin:1em 0 1.45em;line-height:1.5}
+#home .preferences #settings{margin:0;width:auto;max-width:100%;font-size:.9em;letter-spacing:.035em;padding:.68em 1.2em;background:#0c141acf;border:1px solid #ffefd05c}
+#panel.settings{width:min(42em,94vw);padding:1.5em 2em;font-size:clamp(13px,1.98vh,17px)}
+#panel.settings h2{font-size:2em;margin:.27em 0 .45em;color:#f5eddf}
+.optionHead{font-size:.82em;letter-spacing:.11em;text-transform:uppercase;color:#ebc997;margin:.85em 0 .48em}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:.43em}
+.levels button{padding:.56em .15em;border:1px solid #6a7b83}
+.levels button[aria-pressed=true]{background:#e3c190;color:#101719;border-color:#e3c190}
+.levels button[aria-pressed=true]::before{content:"✓  "}
+#panel .levelNote,#panel .persist{font-size:.9em;line-height:1.42;margin:.46em 0}
+#panel .persist,.fixedLevel{color:#b5cfda}
+.prefRow{display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;gap:1.1em;width:100%;border:0;border-top:1px solid #5863698a;border-radius:0;padding:.6em 0}
+.prefRow small{display:block;font-size:.86em;font-weight:400;margin-top:.16em;color:#c3cdd0;line-height:1.38}
+.prefRow b{border:1px solid #81929c;text-align:center;min-width:4.25em;padding:.32em .55em;font-size:.88em;font-weight:600}
+.prefRow[aria-pressed=true] b{color:#0c171a;background:#9ed7c7;border-color:#9ed7c7}
+#panel.settings .actions{margin-top:.56em;justify-content:flex-end}
+#panel.settings .gold{min-width:8em}
+button:focus-visible,#home button:focus-visible,#panel button:focus-visible{outline:2px solid #ffe4aa;outline-offset:2px}
+.lesson{border-left:2px solid #d8b180;padding:.72em 1em;background:#080f15a6;margin-bottom:.8em;line-height:1.4;color:#e5e8e7}
+.lesson b{display:block;color:#edc18f;margin-bottom:.3em}
+#actionCues{position:absolute;left:50%;transform:translateX(-50%);top:69%;width:42vw;display:flex;flex-direction:column;align-items:center;gap:.35em}
+#actionCues #prompt{position:static;transform:none;max-width:100%}
+#combatCue{font:600 clamp(13px,1.93vh,19px) "Segoe UI","Nirmala UI",sans-serif;background:#081016ed;color:#fff2d5;text-align:center;padding:.4em .82em;border-left:2px solid #edc27c}
+#combatCue:empty{display:none}
+.contrast #hud :is(.plate,#navigation,#feed,#hint,#combatCue){background:#050b10;color:white}
+.contrast #hud :is(#desc,#friends,#needs,#hint,#front,#stocks span){color:white!important}
+.contrast #energy{background:#ffc253}.contrast #health{background:#abffe0}
+.large #subtitle{font:600 clamp(21px,min(2.45vw,4.3vh),48px)/1.32 "Segoe UI",sans-serif;background:#05090df5;max-width:89%;padding:.31em .64em;bottom:9%}
+.steady button{transition:none;transform:none!important}
+@media(max-height:620px){#panel.settings{padding:1em 1.4em}.prefRow{padding:.36em 0}.optionHead{margin:.5em 0 .34em}}
+@media(max-aspect-ratio:1/1){#home .preferences{flex-wrap:wrap}#home .preferences #settings{padding:.68em .75em}.large #subtitle{font-size:clamp(18px,4vw,30px)}}
 </style>
 </head>
 <body>
 <canvas id="world"></canvas>
 <div id="home" class="layer">
-<div class="preferences"><button id="language">Audio · English</button><button id="graphics">Graphics · Auto</button><button id="changePlayer" hidden></button></div>
+<div class="preferences"><button id="language">Audio · English</button><button id="graphics">Graphics · Auto</button><button id="settings" hidden>Difficulty &amp; access</button><button id="changePlayer" hidden></button></div>
 <section>
 <div class="tag">Frosthollow &nbsp; / &nbsp; 1912</div>
 <h1>Last Train<br><em><i>to</i> Sunhaven</em></h1>
@@ -269,12 +299,13 @@ body:has(#netBanner:not(:empty)) #feed{top:max(25%,calc(var(--p) + 9.8em))}
 <div id="cinema" class="layer" hidden><div id="sceneName"></div><div id="brief"></div><div id="subtitle"></div><div id="skip">Space &nbsp; · &nbsp; Skip</div></div>
 <div id="hud" class="layer" hidden>
 <canvas id="markers"></canvas>
+<div id="actionCues"><div id="combatCue" role="status"></div><div id="prompt"></div></div>
 <div id="dispatch"></div><div id="task" class="plate"><div class="small" id="stage"></div><strong id="objective"></strong><small id="desc"></small><div id="counts"></div><div id="outlook"></div></div>
 <div id="clock" class="plate"><div id="time"></div><span id="front"></span></div>
 <div id="radar"><canvas id="mini" width="340" height="340"></canvas><span>M &nbsp; Valley map</span></div>
 <div id="life" class="plate"><div id="team"></div><div class="bar"><i id="health"></i></div><div class="bar"><i id="energy"></i></div><small id="needs"></small><div id="friends" style="font-size:.81em;color:#b8d9d2;margin-top:.4em"></div><div id="stocks"></div></div>
 <div id="arm" class="plate"><div class="small" id="style"></div><strong id="weapon"></strong><div id="trainInfo"></div></div>
-<div id="navigation"><span id="bearing"></span><b id="needle">↑</b><span id="heading"></span></div><div id="chapter" hidden></div><div id="feed"></div><div id="prompt"></div><div id="hint"></div>
+<div id="navigation"><span id="bearing"></span><b id="needle">↑</b><span id="heading"></span></div><div id="chapter" hidden></div><div id="feed"></div><div id="hint"></div>
 <button id="buttons">Show buttons</button>
 <div id="pad" hidden></div>
 </div>
@@ -1841,11 +1872,20 @@ const Frost=(()=>{
    return {id,team,x,z,type,pages:team<0?0:1,venom:0,hp,max:hp,angle:0,step:0,moving:false,y:0,vy:0,cd:0,fire:0,red:0,noise:0,seen:0,
     pack:{food:0,water:0},state:"Follow",energy:100,rest:0,vx:0,vz:0,dash:0,dodgeCD:0,stun:0,guard:false,parry:0,think:id*.027,go:null,target:-1,repath:0,home:{x,z},gun:true,mag:8,ammo:32,reload:0,crouch:false,hidden:false,aim:0,wait:0,alert:0}
  }
- function newGame(seed=Date.now()>>>0){
+ // Solo difficulty changes encounters with Cedar only. Rival attrition,
+ // chapter thresholds, loot, the storm and the train clock stay identical.
+ const difficulty=value=>value==='story'||value==='expert'?value:'survival';
+ const balance={
+   story:{incoming:.70,notice:.38,parry:.34},
+   survival:{incoming:1,notice:0,parry:.24},
+   expert:{incoming:1.2,notice:-.09,parry:.17}
+ };
+ function newGame(seed=Date.now()>>>0,level='survival'){
    const s={version:4,seed,rand:seed,time:0,phase:'field',front:-392,player:0,units:[],loot:[],events:[],stash:huts.map(()=>({})),
      earned:0,ready:false,shots:[],read:names.map(()=>1),chapter:1,key:false,guardian:'waiting',route:100,mounted:false,bond:false,dog:false,alarm:0,drink:0,stock:{coat:0,food:1,water:1,wood:0,coal:0},hunger:100,thirst:100,stamina:100,parts:[0,0,0],solved:[false,false,false],
      order:0,waypoint:null,claimed:false,capture:0,kills:0,beasts:0,ride:0,speed:0,heat:0,engine:0,dist:0,scan:0,
      nameSet:'You Ravi Dev Kit Niko Arun Sol Kavi Leon Amir Jules Jay Ishan Ren Arlo Noel Teo Liam Hugo Nik Finn Hari Neil Ram Jin Ivan Luca Axel Zain Ali'.split(' '),log:[],stats:[0,0,0]};
+   s.difficulty=difficulty(level);
    const r=rng(seed),rand=(lo,hi)=>lo+r()*(hi-lo);
    const start=[[-10,-239],[-106,-274],[108,-302],[253,-268],[314,-210],[-269,-287],[-296,-210],[-152,-210],[116,-210],[6,-326]].map(([x,z],i)=>safe({x:x+rand(-16,16),z:z+rand(-12,12)},i===0));
    for(let j=0;j<30;j++){
@@ -2021,6 +2061,7 @@ const Frost=(()=>{
    s.mounted=s.rider===id
  }
  function crewStart(s,seats){
+   s.difficulty='survival';
    s.seats=[0,seats.includes(1)?1:null,seats.includes(2)?2:null];
    s.personal=[0,1,2].map(()=>({stamina:100,hunger:100,thirst:100,drink:0,winded:false}));
    s.rider=-1;s.lead=0;s.nameSet[0]='Pilot';s.pilots=[{},{},{}];
@@ -2128,7 +2169,7 @@ const Frost=(()=>{
        if(cost<=1&&cost+.003*depth<best&&visible(a,b)){best=cost+.003*depth;target=b}
        continue
      }
-     if(!a.gun&&err>1.43||err>tolerance+.55/max(.6,len)&&len>2.65||!visible(a,b))continue;
+     if(err>1.43||err>tolerance+.55/max(.6,len)&&len>2.65||!visible(a,b))continue;
      const vertical=tilt===null?0:abs(atan2(height(a.x,a.z)+a.y+2.3-height(b.x,b.z)-b.y-(b.type==='boss'?2:b.team<0?.91:1.3),len+2.4)-tilt);
      if(a.gun&&(vertical>.32||err>1.35&&len>1.3))continue;
      const cost=err*21+len*.12+vertical*14;
@@ -2139,8 +2180,10 @@ const Frost=(()=>{
  function hurt(s,b,n,source,why,venomSource){
    if(b.hp<=0||b.waiting||s.phase!=='field')return;
    if(source&&b.dash>.12)return;
+   if(b.team===0&&source&&source.team!==0)n*=balance[s.difficulty].incoming;
    if(source&&!source.gun&&d(source,b)<3.3&&b.guard&&abs(diff(b.angle,turn(b,source)))<1.4){
      if(b.parry>0){source.stun=1.15;source.cd=1.15;if(b.id===s.player||s.seats?.includes(b.id)){
+          b.counter={id:source.id,until:s.time+1.15};
           emit(s,'tick','Parry · counter now');s.events.at(-1).to=b.id
         }return}
      n*=.26
@@ -2152,7 +2195,10 @@ const Frost=(()=>{
      s.rallyUntil=s.time+9;s.rallyAfter=s.time+56
    }
    if(source){b.target=source.id;b.alert=7;b.think=0}
-   if(b.id===s.player||s.seats?.includes(b.id)){emit(s,'hurt','',source&&{x:source.x,z:source.z});s.events.at(-1).to=b.id}
+   if(b.id===s.player||s.seats?.includes(b.id)){
+     emit(s,'hurt','',source&&{x:source.x,z:source.z});
+     Object.assign(s.events.at(-1),{to:b.id,cause:source?'hit':venomSource?'venom':b.z<s.front?'ice':'needs'})
+   }
    if(b.hp)return;
    b.dead=s.time;b.windup=null;
    if(b.team>=0){
@@ -2221,12 +2267,17 @@ const Frost=(()=>{
    if(hit){
      const power=beast?(a.type==='warden'?16:a.type==='boss'?21:a.type==='bear'||a.type==='tree'?16:10):me?(firedGun?32:47):a.gun?(a.team===0?17:12):16;
      const before=b.hp;
-     hurt(s,b,power,a);
+     // The opening belongs to the defender and the specific attacker they stopped.
+     const counter=me&&!firedGun&&a.counter?.id===b.id&&a.counter.until>s.time&&b.stun>0;
+     hurt(s,b,counter?power*1.5:power,a);
      if(b.hp<before&&b.hp){
        if(a.type==='spider'||a.type==='anaconda'){b.venom=4;b.venomFrom=a.id}
        if(a.type==='flower')b.snared=1.35
      }
-     if(me&&b.hp<before){emit(s,'hit');s.events.at(-1).to=a.id}
+     if(me&&b.hp<before){
+       if(counter)a.counter=null;
+       emit(s,'hit');Object.assign(s.events.at(-1),{to:a.id,counter:!!counter,down:!b.hp})
+     }
    }
    if(me&&firedGun&&!a.mag&&!a.ammo){a.gun=false;emit(s,'tick','Out of ammunition · Knife drawn')}
  }
@@ -2503,8 +2554,9 @@ const Frost=(()=>{
         a.gun=!!(a.mag||a.ammo)&&dist>2.4;a.state=dist<15?'Defend':'Advance';
         if(a.team>0&&a.gun&&last!==b.id&&!a.alert&&dist>6){
           // Face the new threat and raise the pistol before a first shot.
-          a.angle=turn(a,b);a.aim=.53;
-          a.cd=max(a.cd,.31+.055*(a.id%3))
+          const extra=b.team===0?balance[s.difficulty].notice:0;
+          a.angle=turn(a,b);a.aim=.53+extra;
+          a.cd=max(a.cd,.31+.055*(a.id%3)+extra)
         }
         if(!a.gun&&dist<3&&b.fire>0&&random(s)<.42){a.guard=true;a.angle=turn(a,b);a.state='Guard';return}
       }
@@ -2794,7 +2846,7 @@ const Frost=(()=>{
    if(k==='food'||k==='water'){
      if(!s.stock[k])return deny(s,'No '+k+' left.');
      const stat=k==='food'?'hunger':'thirst',p=hero(s);
-     if(s[stat]>=99&&(k==='water'?s.stamina>=99&&s.drink>0:p.hp===100))return deny(s,'Already full.');
+     if(s[stat]>=99&&(k==='water'?s.stamina>=99&&s.drink>0&&!p.venom:p.hp===100))return deny(s,'Already full.');
      s[stat]=min(100,s[stat]+52);if(k==='food')p.hp=min(100,p.hp+30);
      if(k==='water'){s.stamina=100;s.drink=24;p.venom=0}
      s.stock[k]--;emit(s,'take',k==='food'?'Rations · +30 health':'Canteen · thirst restored')
@@ -2834,7 +2886,7 @@ const Frost=(()=>{
    const yaw=input.yaw||0,f=input.f||0,x=input.x||0,dx=sin(yaw)*f-cos(yaw)*x,dz=cos(yaw)*f+sin(yaw)*x;
    const dir=f||x?atan2(dx,dz):yaw,ux=sin(dir),uz=cos(dir);
    const guard=input.guard&&!a.gun&&!a.climb&&!a.dash&&!s.mounted&&s.stamina>1;
-   if(guard&&!a.guard)a.parry=.24;
+   if(guard&&!a.guard)a.parry=balance[s.difficulty].parry;
    a.guard=!!guard;
    if(input.dodge)a.buffer=s.time+.22;
    if(s.time<a.buffer&&!a.dodgeCD&&s.stamina>=19&&!s.mounted&&!a.y&&!a.climb){
@@ -2891,6 +2943,7 @@ const Frost=(()=>{
    if(s.stamina>21)s.winded=false
  }
  function humanStep(s,a,input,dt,boost){
+   if(a.counter&&a.counter.until<=s.time)a.counter=null;
    traversal(s,a,input,dt,boost);
    const yaw=input.yaw||0;
    a.look=yaw;
@@ -2976,7 +3029,7 @@ const Frost=(()=>{
      const s=JSON.parse(text,(k,v)=>{if(['__proto__','constructor','prototype'].includes(k)||typeof v==='string'&&/[<>]/.test(v))throw Error();return v});
      if(s.version!==4||!['field','ride'].includes(s.phase)||s.time<0||!(s.time<duration)||s.units.length!==85||!(s.chapter>=1&&s.chapter<=4)||!Array.isArray(s.shots)||!s.units.every((a,i)=>a.id===i&&Number.isFinite(a.x+a.z+a.hp)&&a.hp>=0)||
         !hero(s)?.hp||hero(s).team!==0||!Array.isArray(s.loot)||s.stash.length!==huts.length||s.parts.length!==3||!Array.isArray(s.solved)||s.solved.length!==3||!s.stock)return null;
-     delete s.puzzles;s.front=ice(s.time);return s
+     delete s.puzzles;s.difficulty=difficulty(s.difficulty);s.front=ice(s.time);return s
    }catch{return null}
  }
  return {weather,shelter,reachable,supplyPost,resource,pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour,waypointCleared}
@@ -3142,7 +3195,7 @@ const ValleyCamera=(()=>{
  }
  function create(F){
    let previous=null,arm=0,zoom=defaultDistance,shoulder=0,aimBlend=0,rise=0,landing=0,air=0,ground=0;
-   function solve(s,t,yaw,pitch,distance,aim,side=1){
+   function solve(s,t,yaw,pitch,distance,aim,side=1,steady=false){
      const p=F.hero(s),ride=s.phase==='ride'||s.ride>0,dx=sin(yaw),dz=cos(yaw);
      const cut=!previous||previous.ride!==ride||s.player!==previous.id||s.time<previous.time||F.d(previous,p)>12;
      const dt=cut?0:clamp(t-previous.t,0,.18);
@@ -3167,7 +3220,7 @@ const ValleyCamera=(()=>{
      const floor=F.height(p.x,p.z);
      ground=cut||p.climb||p.perch!=null?floor:
        floor+clamp((ground-floor)*exp(-dt*14),-.13,.13);
-     const pivot={x:p.x,y:max(.91,ground+p.y+rise-landing),z:p.z};
+     const pivot={x:p.x,y:max(.91,ground+p.y+rise-(steady?0:landing)),z:p.z};
      const behind=zoom+(s.mounted?1.74:0);
      const radius=behind+(2.44-behind)*aimBlend;
      const offset=(side<0?-.61:.61)*aimBlend;
@@ -5798,6 +5851,84 @@ if(typeof module!=='undefined'&&module.exports)module.exports=ValleyDisplay;
 
 </script>
 <script>
+// Each browser owns these preferences. Simulation difficulty is copied into
+// a solo run once, so Continue and Retry do not depend on later preferences.
+const FieldOptions=(()=>{
+ const levels=['story','survival','expert'];
+ const names={story:['Story','कहानी'],survival:['Survival','संघर्ष'],expert:['Expert','विशेषज्ञ']};
+ const features={
+   steady:[['Steady camera','स्थिर कैमरा'],['Remove sprint zoom, landing dip and damage flashes.','दौड़ने पर ज़ूम, उतरने पर झटका और चोट की चमक हटाएँ।']],
+   contrast:[['High contrast','ज़्यादा कंट्रास्ट'],['Larger sight, target brackets and darker panels.','बड़ा निशाना, लक्ष्य पर कोष्ठक और गहरे पैनल।']],
+   toggle:[['Toggle aim','एक बार दबाकर निशाना'],['Tap right mouse or U to aim. Tap again to release.','दायाँ बटन या U एक बार दबाएँ। छोड़ने के लिए फिर दबाएँ।']],
+   captions:[['Combat captions','लड़ाई के संकेत'],['Read gunshot directions and damage cues, even on mute.','आवाज़ बंद हो तब भी गोली की दिशा और चोट की वजह पढ़ें।']],
+   large:[['Large subtitles','बड़े सबटाइटल'],['Enlarge the English story captions in either language.','दोनों भाषाओं में कहानी के अंग्रेज़ी सबटाइटल बड़े करें।']]
+ };
+ function read(data,reduced=false){
+   const o={level:levels.includes(data?.level)?data.level:'survival'};
+   for(const k of Object.keys(features))o[k]=typeof data?.[k]==='boolean'?data[k]:k==='steady'&&reduced;
+   return o
+ }
+ function name(level,hi){return names[level][+hi]}
+ function panel(o,hi,active,saved,crew){
+   const t=(en,hn)=>hi?hn:en;
+   const detail={
+     story:t('Your crew takes 30% less attack damage. Rivals take longer to aim and parries are easier.','टीम को हमलों से 30% कम चोट लगती है। विरोधी देर से निशाना लगाते हैं और वार रोकना आसान है।'),
+     survival:t('The original balance. Watch for the first shot and time your guard.','मूल कठिनाई। पहली गोली का संकेत देखो और समय पर वार रोको।'),
+     expert:t('Your crew takes 20% more attack damage. Rivals aim sooner and parries need precise timing.','टीम को हमलों से 20% ज़्यादा चोट लगती है। विरोधी जल्दी निशाना लगाते हैं और वार रोकने का समय कम है।')
+   };
+   const group=t('New solo expedition','नया सोलो अभियान');
+   let body=active?
+     '<div class="fixedLevel">'+(crew?t('Private co-op','निजी सहकारी खेल'):t('Current expedition','मौजूदा अभियान'))+' · '+name(active,hi)+'</div>':
+     '<div class="optionHead">'+group+'</div><div class="levels" role="group" aria-label="'+group+'">'+
+       levels.map(k=>'<button data-do="level-'+k+'" aria-pressed="'+(o.level===k)+'">'+name(k,hi)+'</button>').join('')+'</div>';
+   body+='<p class="levelNote" aria-live="polite">'+detail[active||o.level]+'</p>';
+   if(!active)body+='<p class="persist">'+(saved?t('Continue keeps ','जारी रखने पर वही कठिनाई रहेगी · ')+name(saved,hi)+' · ':'')+t('Co-op always uses Survival.','सहकारी खेल हमेशा संघर्ष मोड में है।')+'</p>';
+   body+='<div class="optionHead">'+t('Accessibility','सुलभता')+'</div>';
+   for(const [key,[title,note]] of Object.entries(features)){
+     body+='<button class="prefRow" data-do="option-'+key+'" aria-pressed="'+o[key]+'"><span>'+title[+hi]+'<small>'+note[+hi]+'</small></span><b>'+
+       (o[key]?t('On','चालू'):t('Off','बंद'))+'</b></button>'
+   }
+   return body
+ }
+ function bearing(p,source,yaw,hi){
+   // Camera right points toward decreasing world X at yaw zero.
+   const angle=yaw-Math.atan2(source.x-p.x,source.z-p.z);
+   const index=((Math.round(angle/(Math.PI/4))%8)+8)%8;
+   return (hi?['सामने','आगे दाएँ','दाएँ','पीछे दाएँ','पीछे','पीछे बाएँ','बाएँ','आगे बाएँ']:
+     ['ahead','front right','right','back right','behind','back left','left','front left'])[index]
+ }
+ function outcome(s,hi){
+   if(!hi)return s.reason;
+   if(s.win)return 'सीडर टीम सनहेवन पहुँच गई।';
+   if(s.time>=900)return 'पंद्रह मिनट पूरे हो गए और सनहेवन जम गया।';
+   if(s.route<=0)return 'हॉलो किंग ने पुल तोड़ दिया।';
+   if(s.ride>0)return 'बर्फ़ ने इंजन को घेर लिया।';
+   if(s.reason.includes('locker'))return 'लॉकर में रखा ट्रेन का पुर्ज़ा बर्फ़ में जम गया।';
+   if(s.reason.includes('poison'))return 'ज़हर से पूरी टीम की जान चली गई।';
+   if(s.reason.includes('rations'))return 'जंगल में टीम का राशन खत्म हो गया।';
+   if(s.reason.includes('froze before'))return 'आपके पहुँचने से पहले ही '+s.reason.split(' froze before')[0]+' जम गया।';
+   if(s.reason.includes('freeze'))return 'बर्फ़ ने पूरी टीम को घेर लिया।';
+   return 'जंगल में सीडर टीम का कोई सदस्य नहीं बचा।'
+ }
+ function tip(s,hi){
+   const t=(en,hn)=>hi?hn:en;
+   if(s.time>=900)return t('Use M to mark the nearest missing supply. Follow the gold arrow as soon as the pass opens.','M से पास का ज़रूरी सामान चुनो। फाटक खुलते ही सुनहरे तीर की ओर बढ़ो।');
+   if(s.route<=0)return t('The Hollow King attacks the bridge. Bring supplies to the station before taking the last part.','हॉलो किंग पुल पर हमला करता है। आखिरी पुर्ज़े से पहले स्टेशन के लिए सामान जुटाओ।');
+   if(s.ride>0)return t('Hold W to build speed. Ease off before pressure reaches 96% so the engine keeps pulling.','रफ़्तार बढ़ाने के लिए W दबाओ। दबाव 96% से पहले W छोड़ दो।');
+   if(!s.units.slice(0,3).some(a=>a.hp>0)){
+     if(s.reason.includes('poison'))return t('Drink water with 4 after a bite or a bloom attack to clear poison.','काटने या फूल के हमले के बाद ज़हर हटाने के लिए 4 से पानी पियो।');
+     if(!s.thirst||!s.hunger)return t('Use 3 for food and 4 for water. Refill your bag before entering the next pass.','3 से खाओ और 4 से पानी पियो। अगले फाटक से पहले बैग भर लो।');
+     if(!s.reason.includes('freeze'))return t('Crouch with C in a bush or cabin. Use 3 to heal, then change position before you fire.','झाड़ी या घर में C से झुको। 3 से सेहत बढ़ाओ और जगह बदलो।')
+   }
+   return s.chapter===4?t('Keep parts with you. Open M to see which stops the ice will reach next.','पुर्ज़े अपने पास रखो। M से देखो कि बर्फ़ कहाँ पहले पहुँचेगी।'):
+     t('The small gate timer matters first. Press Q to face the open pass, then E to cross.','फाटक की घड़ी पहले देखो। खुलने पर Q से उसकी ओर मुड़ो और E से पार करो।')
+ }
+ return {read,name,panel,bearing,tip,outcome,levels,features}
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=FieldOptions;
+
+</script>
+<script>
 function frostView(canvas){
  const T=THREE,F=Frost,K=createWorkshop(T),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}),
    cam=new T.PerspectiveCamera(60,1,.09,965),scene=new T.Scene(),V=T.Vector3,
@@ -5925,7 +6056,7 @@ function frostView(canvas){
    pose.position.set(x,alt+.055,z);pose.rotation.set(Math.atan(H(x,z-.5)-H(x,z+.5)),0,Math.atan(H(x+.5,z)-H(x-.5,z)));
    pose.scale.set(w,1,w*.9);pose.updateMatrix();paw.setMatrixAt(paw.count++,pose.matrix)
  }
- function render(s,t,mode,u,yaw,pitch,aim,rich,distance,side=1,profile=rich?ValleyDisplay.high:ValleyDisplay.light){
+ function render(s,t,mode,u,yaw,pitch,aim,rich,distance,side=1,profile=rich?ValleyDisplay.high:ValleyDisplay.light,steady=false){
    const intro=mode==='menu'||mode==='intro'||mode==='outro',ride=s.ride>0||s.phase==='ride',p=F.hero(s);
    const dt=F.clamp(t-last,0,.15);last=t;
    const ease=1-Math.exp(-dt*15);
@@ -5948,9 +6079,9 @@ function frostView(canvas){
    if(intro){orbit.reset();line=null;focus=story.show(mode,u,t,s)}
    else{
      if(!ride)wildlife.props(s,t,p);
-     const lens=orbit.solve(s,t,yaw,pitch,distance,aim,side);
+     const lens=orbit.solve(s,t,yaw,pitch,distance,aim,side,steady);
      line=ride?null:ValleyCamera.sightLine(F,s,lens,yaw,pitch);
-     focus=lens.pivot;close=lens.close;cam.fov=lens.fov+runBlend*4;
+     focus=lens.pivot;close=lens.close;cam.fov=lens.fov+(steady?0:runBlend*4);
      cam.position.set(lens.x,lens.y,lens.z);
      cam.lookAt(lens.lookX,lens.lookY,lens.lookZ)
    }
@@ -6555,11 +6686,18 @@ const PlayerBook=(()=>{
  function result(s){
    if(!net.active&&cache!==s){
      cache=s;record=record||{};record.runs=(Number(record.runs)||0)+1;
-     if(s.win){record.wins=(Number(record.wins)||0)+1;record.best=Math.min(Number(record.best)||Infinity,s.time)}
+     // All results from the previous build were played under Survival rules.
+     if(!record.times||typeof record.times!=='object'||Array.isArray(record.times))record.times={survival:Number(record.best)||0};
+     if(s.win){
+       record.wins=(Number(record.wins)||0)+1;
+       record.times[s.difficulty]=Math.min(Number(record.times[s.difficulty])||Infinity,s.time);
+       record.best=Math.min(Number(record.best)||Infinity,s.time)
+     }
      try{localStorage.setItem(slot()+':record',JSON.stringify(record))}catch{}
    }
-   const best=Number(record?.best);
-   return (net.active?'':row('Solo escapes',Number(record?.wins||0)+' / '+Number(record?.runs)+(best>0?'   ·   Best '+format(best):'')))+
+   const best=Number(record?.times?.[s.difficulty]);
+   return (net.active?'':row(lang('Solo escapes','सोलो जीत'),Number(record?.wins||0)+' / '+Number(record?.runs))+
+     (best>0?row(FieldOptions.name(s.difficulty,hindi)+lang(' · best time',' · सबसे अच्छा समय'),format(best)):''))+
     (s.win?'<form class="report" id="report"><label for="comment">'+(hindi?'अगली बार क्या बेहतर हो सकता है?':'What should change on your next run?')+'</label><textarea rows="2" id="comment" maxlength="400" required aria-describedby="notice"></textarea><button class="gold"'+(!live?' type="button"':'')+'>'+(live?(hindi?'राय भेजें':'Send feedback'):'Copy feedback')+'</button> <small id="notice" role="status">'+(live?(hindi?'वैकल्पिक। सिर्फ़ मालिक को आपका नाम और राय मिलेगी। अपनी निजी जानकारी न लिखें।':'Optional. Only the owner sees your nickname and comment. Leave out personal details.'):'Offline copy. Share it with the creator yourself if you like.')+'</small></form>':'')
  }
  function bindReport(){
@@ -6630,10 +6768,13 @@ function syncVoice(){
   }
 }
 
-function prefs(){try{localStorage.setItem(KEY+'-prefs',JSON.stringify({rich,graphics,sound,sensitivity,hindi,voiceLevel}))}catch{}}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let fieldPrefs=FieldOptions.read(null,reducedMotion);
+function prefs(){try{localStorage.setItem(KEY+'-prefs',JSON.stringify({rich,graphics,sound,sensitivity,hindi,voiceLevel,fieldPrefs}))}catch{}}
 try{
 
  const config=JSON.parse(localStorage.getItem(KEY+'-prefs'));
+ fieldPrefs=FieldOptions.read(config?.fieldPrefs,reducedMotion);
  if(config){graphics=ValleyDisplay.preference(config);rich=graphics!=='light';sound=!!config.sound;sensitivity=config.sensitivity||1;hindi=!!config.hindi;if([0,.55,1].includes(config.voiceLevel))voiceLevel=config.voiceLevel}
 }catch{savedOK=false}
 function save(){
@@ -6652,6 +6793,10 @@ function menu(){
 }
 function panels(){
  PlayerBook.labels();
+ $('settings').hidden=!PlayerBook.name;
+ $('settings').textContent=lang('Difficulty & access','कठिनाई और सुलभता')+' · '+FieldOptions.name(fieldPrefs.level,hindi);
+ for(const k of ['steady','contrast','large'])document.body.classList.toggle(k,fieldPrefs[k]);
+ $('home').inert=!!panel;
  $('graphics').textContent=graphicsLabel();
  $('graphics').title=hindi?'ऑटो, हल्के और उच्च ग्राफ़िक्स में से चुनें':'Switch between Auto, Light and High';
  $('language').textContent=hindi?'Audio · हिन्दी  /  CC English':'Audio · English  /  CC English';
@@ -6666,12 +6811,12 @@ function panels(){
  }
  if(!sound||panel||mode!=='play')stopWoods()
 }
-function start(resuming=false,seed=null){
+function start(resuming=false,seed=null,level=fieldPrefs.level){
  if(!PlayerBook.name)return;
  audioOn();clearInput();panel='';dialog=null;autoRun=false;
  if(!resuming&&restore){show('replace');return}
  PlayerBook.play();recentFire.length=0;
- game=resuming?restore:F.newGame(seed??crypto.getRandomValues(new Uint32Array(1))[0]);
+ game=resuming?restore:F.newGame(seed??crypto.getRandomValues(new Uint32Array(1))[0],level);
  free=true;$('pad').hidden=true;$('buttons').textContent='Show buttons';shoulderSide=game.camera?.shoulder===-1?-1:1;setView(game.camera?.yaw,game.camera?.pitch,game.camera?.distance);stored=-999;hitUntil=hurtUntil=0;threat=null;
  mode=resuming?'play':'intro';playing=resuming;intro=0;last=performance.now();openingFrames=resuming?2:0;
  $('feed').textContent='';panels();
@@ -6706,6 +6851,24 @@ function whistle(){
  }
 }
 const recentFire=[];
+let damageCue='',impactCue='',impactEnd=0;
+function combatCaption(s,p){
+ if(s.phase!=='field')return '';
+ if(impactEnd>visual&&impactCue==='counter')return lang('Counter landed','पलटवार सफल');
+ if(!fieldPrefs.captions)return '';
+ const side=q=>FieldOptions.bearing(p,q,yaw,hindi);
+ if(hurtUntil+.72>visual&&hurtUntil>0){
+   if(threat)return lang('Hit from ','चोट · ')+side(threat);
+   if(damageCue==='venom')return lang('Poison · 4 to drink','ज़हर · 4 से पानी पियो');
+   if(damageCue==='ice')return lang('Freezing · move south','बर्फ़ · दक्षिण की ओर भागो');
+   return s.thirst<=0?lang('Thirst · 4 to drink','प्यास · 4 से पानी पियो'):lang('Hunger · 3 to eat','भूख · 3 से खाओ')
+ }
+ if(impactEnd>visual&&impactCue==='down')return lang('Target down','लक्ष्य गिरा');
+ const shot=recentFire.at(-1);
+ if(shot&&visual-shot.t<1.35)return lang('Gunfire · ','गोली · ')+side(shot);
+ if(impactEnd>visual)return lang('Hit confirmed','वार सफल');
+ return ''
+}
 function fx(kind,volume=1,pan=0){
  if(activeVoice)volume*=.36;
  if(!ac||!sound||!noise)return;
@@ -6746,14 +6909,20 @@ function feedback(){
  }
  for(const e of game.events.splice(0)){
    if(e.to!=null&&e.to!==game.player)continue;
-   if(e.text)note(e.text);
+   if(e.text){
+     const parried=e.kind==='tick'&&e.text==='Parry · counter now';
+     if(parried)note(lang('Parry · release B and strike now','बचाव सफल · B छोड़कर पलटवार करो'),1.15);
+     else note(e.text)
+   }
    if(e.kind==='gun')view.flash(e.p,e.q,visual);
-   if(e.kind==='hit')hitUntil=visual+.21;
-   if(e.kind==='hurt'){hurtUntil=visual+.41;if(e.p)threat=e.p;if(dialog)hide()}
-   if(e.kind==='switch'){yaw=F.hero(game).angle;pitch=.37;hide()}
+   if(e.kind==='hit'){
+     hitUntil=visual+.21;impactCue=e.counter?'counter':e.down?'down':'hit';impactEnd=visual+(e.counter||e.down?.96:.52)
+   }
+   if(e.kind==='hurt'){hurtUntil=visual+.41;threat=e.p||null;damageCue=e.cause;if(dialog)hide()}
+   if(e.kind==='switch'){yaw=F.hero(game).angle;pitch=.37;hurtUntil=hitUntil=impactEnd=0;threat=null;recentFire.length=0;hide()}
    if(e.kind==='depart'){setView();hide()}
    const listener=F.hero(game),range=e.p?F.d(e.p,listener):0;
-   if(e.kind==='gun'&&range>2&&range<48&&game.units.slice(0,3).every(unit=>F.d(unit,e.p)>1.5)){
+   if(e.kind==='gun'&&range>0&&range<48&&game.units[e.p.id]?.team>0){
      recentFire.push({x:e.p.x,z:e.p.z,t:visual});if(recentFire.length>4)recentFire.shift()
    }
    fx(e.kind,max(0,1-range/65),range>2?-sin(F.diff(F.turn(listener,e.p),yaw))*.84:0)
@@ -6837,7 +7006,12 @@ function show(name,obj=null){
  let label='',title='',html='',actions='';
  $('panel').className=name;
  const options=btn('sensitivity','Look speed ×'+sensitivity)+btn('sound','Sound '+(sound?'on':'off'))+btn('voice','Narration '+(voiceLevel?round(voiceLevel*100)+'%':'off'))+btn('rich',graphicsLabel())+btn('full',document.fullscreenElement?'Windowed':'Full screen');
- if(name==='replace'){
+ if(name==='settings'){
+   label=lang('Field guide  /  Player settings','मैदान निर्देशिका  /  सेटिंग्स');
+   title=lang('Difficulty & access','कठिनाई और सुलभता');
+   html=FieldOptions.panel(fieldPrefs,hindi,mode==='menu'?null:s.difficulty,restore?.difficulty,net.active);
+   actions=btn('backSettings',lang('Done','वापस'),true)
+ }else if(name==='replace'){
    label='Saved expedition';title='Start over?';html='<p>A new expedition replaces the saved run with '+format(Math.ceil(F.duration-restore.time))+' left.</p>';
    actions=btn('new','Start over',true)+btn('close','Keep save')
  }else if(name==='pause'){
@@ -6849,17 +7023,18 @@ function show(name,obj=null){
      high:lang('High keeps the most detail. If movement stutters, select again for Auto.','उच्च मोड में सबसे ज़्यादा बारीकी दिखती है। खेल अटके तो फिर दबाकर ऑटो चुनें।')
    };
    html+='<p class="displayNote">'+help[graphics]+'</p>';
-   actions=btn('close','Resume',true)+btn('guide','How to play')+btn('menu',net.active?(net.guest?'Leave crew':'End session'):'Main menu')
+   actions=btn('close','Resume',true)+btn('settings',lang('Difficulty & access','कठिनाई और सुलभता'))+btn('guide','How to play')+btn('menu',net.active?(net.guest?'Leave crew':'End session'):'Main menu')
  }else if(name==='guide'){
    label=net.active?'Field guide  /  Co-op':'Field guide  /  Offline';title='One crew can escape';
    if(hindi){label=net.active?'निर्देशिका  /  सहकारी खेल':'मैदान निर्देशिका  /  ऑफ़लाइन';title='सिर्फ़ तीन सीटें'}
    html=(net.active?'<p>Only the host can pause everyone. A guest menu leaves the clock running. The crew shares supplies, parts and map pieces. The first living player in the crew drives the train. After a loss you can control a spare AI survivor or watch your teammates.</p>':'')+(hindi?'<p>हर खिलाड़ी के पास नक्शे का एक टुकड़ा है। लड़ाई जीतने पर सभी टुकड़े ख़ुद मिलते हैं। E से बॉक्स का बचा सामान लो। जानवर के हमले में टुकड़े पहले उसी टीम को मिलते हैं।</p><p>पहले फाटक के लिए एक नया टुकड़ा और 20 या कम लोग बचे हों। दूसरे के लिए एक और टुकड़ा और 10 या कम लोग। तीसरे पर सिर्फ़ आपकी टीम और पूरे 30 टुकड़े। सुनहरे तीर की ओर जाओ और E दबाओ। फिर चाबी, पुर्ज़े और सामान लेकर ट्रेन ठीक करो।</p>':'<p>Every player starts with a map piece. Win a fight to take all their pieces automatically. E takes extra supplies. Wildlife losses pass pieces to surviving teammates first. With no crew left they go to the nearest active survivor.</p><p>Earn a piece and reach 20 left, then earn another at 10 left. Collect all 30 as the last crew. Follow gold to each gate and press E. Find the station key, parts and supplies to repair the train.</p>')+
     row('Walk · run','Arrows or WASD · Shift held or P toggle')+
     row('Jump · climb','Space · face a rock or crate. E climbs lookout ladders')+
-    row('Dodge · guard','N + direction · 1 then B to block. Time B to parry.')+
-    row('Look · aim · zoom','Mouse · hold right button · wheel')+
-    row(hindi?'Y · कंधा बदलें':'Y · Swap shoulder',hindi?'दायाँ बटन दबाकर निशाना लगाएँ। फिर Y दबाएँ।':'Hold right mouse to aim. Press Y to switch sides.')+
-    row(hindi?'निशाना':'Crosshair',hindi?'लाल निशाना लक्ष्य दिखाता है। चोट लगने पर × और रीलोड पर घेरा दिखेगा।':'Red marks a target. An × confirms damage. The ring shows reload progress.')+
+    row(lang('Dodge · guard','बचाव'),lang('N + direction · 1 then B to block. Time B to parry.','N और दिशा से बचो। 1 फिर B से वार रोको।'))+
+    row(lang('Counter','पलटवार'),lang('After a parry, release B and strike the same attacker with the knife within 1.15 s for 50% more damage.','वार रोकने पर B छोड़ो और 1.15 सेकंड में उसी पर चाकू से पलटवार करो। 50% अधिक असर होगा।'))+
+    row(lang('Look · aim · zoom','देखो · निशाना · ज़ूम'),fieldPrefs.toggle?lang('Mouse · tap right button or U · wheel','माउस · दायाँ बटन या U दबाओ · पहिया'):lang('Mouse · hold right button or U · wheel','माउस · दायाँ बटन या U दबाए रखो · पहिया'))+
+    row(hindi?'Y · कंधा बदलें':'Y · Swap shoulder',hindi?'निशाना लगाते समय Y दबाएँ।':'Press Y to switch sides while aiming.')+
+    row(hindi?'निशाना':'Crosshair',hindi?'निशाने की लकीरों पर कोष्ठक लगें तो लक्ष्य सामने है। चोट लगने पर × और रीलोड पर घेरा दिखेगा।':'Brackets mark a target. An × confirms damage. The ring shows reload progress.')+
     row('Rotate · tilt · reset','Z / X · I / K · Home')+row('V · Cursor and buttons','Right drag to look with cursor free')+row('Pets · mount','E to befriend, J to call or dismount')+
     row('Knife · pistol · reload','1 &nbsp; / &nbsp; 2 &nbsp; / &nbsp; R')+
     row('Attack · wider aim assist','Left mouse &nbsp; / &nbsp; F')+
@@ -6882,11 +7057,13 @@ function show(name,obj=null){
    html=survey(s);
    actions=btn('route',lang('Next objective','अगला लक्ष्य'))+btn('supply',lang('Nearest shortage','ज़रूरी सामान'),false,s.ready||s.guardian==='attacking'||!F.missing(s).some(nearby))+btn('close',lang('Return · M','वापस · M'),true)
  }else if(name==='end'){
-   label=s.win?'Cedar  /  Escaped':'Expedition over';title=s.win?'Welcome to Sunhaven':'The last train is lost';
-   html='<p>'+s.reason+'</p>'+row('Time in the valley',format(s.time))+row('Rivals defeated by Cedar',s.kills+' / 27')+
-    row('Guardians and wildlife defeated',s.beasts)+row('Parts installed',s.engine+' / 3')+
-    row('Cedar survivors',F.alive(s,0).length+' / 3')+PlayerBook.result(s);
-   actions=net.active?btn('menu','Return to title',true):btn('new','New expedition',true)+btn('replay','Retry this route')+btn('menu','Main menu')
+   label=s.win?lang('Cedar  /  Escaped','सीडर  /  सुरक्षित'):lang('Expedition over','अभियान समाप्त');
+   title=s.win?lang('Welcome to Sunhaven','सनहेवन में आपका स्वागत है'):lang('The last train is lost','आखिरी ट्रेन छूट गई');
+   html='<p id="outcome"></p>'+(s.win?'':'<div class="lesson"><b>'+lang('Next attempt','अगली कोशिश')+'</b>'+FieldOptions.tip(s,hindi)+'</div>')+
+    row(lang('Difficulty','कठिनाई'),FieldOptions.name(s.difficulty,hindi))+row(lang('Time in the valley','घाटी में बिताया समय'),format(s.time))+
+    row(lang('Rivals defeated by Cedar','सीडर ने जितने विरोधी हराए'),s.kills+' / 27')+row(lang('Guardians and wildlife defeated','हराए गए रक्षक और जीव'),s.beasts)+
+    row(lang('Parts installed','लगाए गए पुर्ज़े'),s.engine+' / 3')+row(lang('Cedar survivors','सीडर के बचे सदस्य'),F.alive(s,0).length+' / 3')+PlayerBook.result(s);
+   actions=net.active?btn('menu',lang('Return to title','मुख्य मेन्यू'),true):btn('new',lang('New expedition','नया अभियान'),true)+btn('replay',lang('Retry this route','यही रास्ता फिर चुनो'))+btn('menu',lang('Main menu','मुख्य मेन्यू'))
  }else{
    label='<span id="live"></span> &nbsp; / &nbsp; Clock running';
    actions=btn('close','Leave · Esc');
@@ -6904,6 +7081,11 @@ function show(name,obj=null){
    }
  }
  $('panel').innerHTML='<div class="tag">'+label+'</div>'+(title?'<h2>'+title+'</h2>':'')+html+'<div class="actions">'+actions+'</div>';
+ $('panel').setAttribute('aria-label',title||name);
+ if(name==='settings'){
+   $('panel').scrollTop=0;
+   $('panel').querySelector('.levels [aria-pressed=true],.prefRow').focus({preventScroll:true})
+ }
  if(name==='map'){
     chart($('atlas'),true);
     $('atlas').onclick=e=>{
@@ -6914,7 +7096,7 @@ function show(name,obj=null){
       mark(goal||{x:F.clamp(x,-353,353),z:F.clamp(z,-354,184)})
     }
  }
- if(name==='end')PlayerBook.bindReport();
+ if(name==='end'){$('outcome').textContent=FieldOptions.outcome(s,hindi);PlayerBook.bindReport()}
  if(dialog)$('live').textContent=format(Math.ceil(F.duration-s.time))
 }
 function nearby(kind){
@@ -6932,6 +7114,10 @@ function mark(q){
  game.waypoint={x:q.x,z:q.z,supply:q.k,post:!!q.post,name:q.name||(q.k?(hindi?itemName(q.k):'Find '+q.k):q.id!==undefined?'House '+(q.id+1):'Waypoint')};
  hide();note(lang('Marker placed · Q faces it','रास्ता चुना · Q से उस ओर देखो'))
 }
+function backSettings(){
+ if(mode==='menu'){hide();$('settings').focus()}
+ else{show('pause');$('panel').querySelector('[data-do=settings]').focus()}
+}
 $('panel').onclick=e=>{
  const key=e.target.closest('button')?.dataset.do;if(!key)return;
  const s=game,i=dialog?.i,n=Number(key.slice(-1));
@@ -6940,7 +7126,18 @@ $('panel').onclick=e=>{
     if(net.guest){net.send({op:'button',k:key,i});return}
  }
  if(key==='close')hide();
- else if(key==='replay'){restore=null;start(false,s.seed)}
+ else if(key==='replay'){restore=null;start(false,s.seed,s.difficulty)}
+ else if(key==='settings')show('settings')
+ else if(key==='backSettings')backSettings()
+ else if(panel==='settings'&&(key.startsWith('level-')||key.startsWith('option-'))){
+    const [type,k]=key.split('-');
+    if(type==='level'&&mode==='menu'&&FieldOptions.levels.includes(k))fieldPrefs.level=k;
+    else if(type==='option'&&Object.hasOwn(FieldOptions.features,k))fieldPrefs[k]=!fieldPrefs[k];
+    else return;
+    const top=$('panel').scrollTop;
+    prefs();show('settings');$('panel').scrollTop=top;
+    $('panel').querySelector('[data-do="'+key+'"]').focus();return
+ }
  else if(key==='new'){restore=null;start()}
  else if(key==='guide')show('guide');
  else if(key==='menu'){save();menu()}
@@ -6971,6 +7168,7 @@ $('panel').onclick=e=>{
 $('resume').onclick=()=>start(true);$('start').onclick=()=>start();$('guide').onclick=()=>show('guide');
 $('language').onclick=()=>{hindi=!hindi;prefs();panels();$('language').blur()};
 $('graphics').onclick=changeGraphics;
+$('settings').onclick=()=>show('settings');
 
 let topo,miniLand;
 function relief(){
@@ -7144,11 +7342,13 @@ function overlay(){
    occupied.push({x,y,half});pos.y=y
  };
  if(hurtUntil>visual||p.z-s.front<15){
+   if(!fieldPrefs.steady){
    const g=c.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.57);
    g.addColorStop(0,'transparent');g.addColorStop(1,p.z-s.front<15?'#7aebffd1':'#f33820c7');c.fillStyle=g;c.fillRect(0,0,w,h);
+   }
    if(threat&&hurtUntil>visual){
      const t=F.diff(F.turn(p,threat),yaw);c.save();c.translate(w/2,h/2);c.rotate(-t);c.fillStyle='#ff6646';c.beginPath();
-     c.moveTo(0,-90);c.lineTo(14,-74);c.lineTo(-14,-74);c.fill();c.restore()
+     c.moveTo(0,-90);c.lineTo(14,-74);c.lineTo(-14,-74);c.closePath();c.strokeStyle='#0c1622';c.lineWidth=4;c.stroke();c.fill();c.restore()
    }
  }
  for(const src of recentFire){
@@ -7198,14 +7398,23 @@ function overlay(){
  const kick=p.gun?Math.max(0,p.fire/.24)**2:0;
  const gap=(focused?4:p.running?12:p.moving?8:6)+9*kick;
  c.save();c.translate(!focused&&pt?pt.x:w*.5,!focused&&pt?pt.y:h*.5);
+ if(fieldPrefs.contrast)c.scale(1.45,1.45);
  c.shadowBlur=3;c.shadowColor='#00111b';
- c.fillStyle=pt?'#ff7854':'#fffbed';
  if(p.reload){
    c.lineWidth=2.5;c.strokeStyle='#1a2b32';c.beginPath();c.arc(0,0,13,0,PI*2);c.stroke();
    c.strokeStyle='#ffda91';c.beginPath();c.arc(0,0,13,-PI/2,PI*(1.5-2*p.reload/1.26));c.stroke()
  }else if(!p.climb&&!p.dash){
-   c.fillRect(-1.35,-1.35,2.7,2.7);
-   for(let j=0;j<4;j++){c.fillRect(gap,-.88,pt?7:5,1.76);c.rotate(PI*.5)}
+   const arm=pt?7:5;
+   for(const edge of [true,false]){
+     c.fillStyle=edge?'#071017':pt?(fieldPrefs.contrast?'#ffdf73':'#ff7854'):'#fffbed';
+     const pad=edge?1:0;
+     c.fillRect(-1.35-pad,-1.35-pad,2.7+2*pad,2.7+2*pad);
+     for(let j=0;j<4;j++){
+       c.fillRect(gap-pad,-.88-pad,arm+2*pad,1.76+2*pad);
+       if(pt)c.fillRect(gap+arm-1.5-pad,-3.3-pad,1.5+2*pad,6.6+2*pad);
+       c.rotate(PI*.5)
+     }
+   }
    if(p.guard){
      c.strokeStyle=p.parry>0?'#ffde8f':'#9edef0';c.lineWidth=2.4;
      c.beginPath();c.arc(0,0,17,-PI*.83,-PI*.17);c.stroke()
@@ -7223,7 +7432,7 @@ function overlay(){
    c.save();c.translate(w*.5,h*.565);
    for(let k=0;k<30;k++){
       const i=k%6,j=Math.floor(k/6),progress=F.clamp((age-k*.044)*1.41,0,1);
-      const f=(1-progress)**2;
+     const f=fieldPrefs.steady?0:(1-progress)**2;
       c.save();c.globalAlpha=progress*F.clamp((3.6-age)*2,0,1);
       c.translate((i-2.5)*pw/6+sin(k*15)*w*.44*f,(j-2)*ph/5+cos(k*4)*h*.46*f);
       c.rotate(f*PI*sin(k));c.drawImage(assembled,i*256,j*204.8,256,204.8,-pw/12,-ph/10,pw/6,ph/5);
@@ -7237,6 +7446,7 @@ function hud(){
  const set=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
  const html=(id,v)=>{if($(id).data!==v){$(id).innerHTML=v;$(id).data=v}};
  const stage=s.chapter,alive=F.people(s).length,enemy=s.units[33];
+ set('combatCue',combatCaption(s,p));
  const passes=F.gate(s),timeToGate=passes?format(Math.ceil(max(0,(passes.z+392)*F.trainAt/520-s.time))):'';
  const goalText=stage<4?(s.ready?'Cross '+F.gate(s).name:F.requirement(s)):!s.key?'Find the brass key':!s.claimed?'Open the station':!s.solved.every(Boolean)?'Recover parts · '+s.solved.filter(Boolean).length+'/3':s.parts.includes(2)?'Retrieve stored parts':F.missing(s).length?'Gather '+F.missing(s).join(', '):s.guardian==='attacking'?'Hollow King · '+Math.ceil(enemy.hp)+' HP':s.guardian==='waiting'?'Return to the train':s.engine===3?'Board for Sunhaven':'Install parts · '+s.engine+'/3';
  set('stage',ride?'The coastal line':'Chapter '+['','I','II','III','IV'][stage]+'   /   '+['','The scattered','Black marsh','Last light','The crossing'][stage]);
@@ -7289,8 +7499,16 @@ function hud(){
 
 function onKey(e){
  if(net?.open||e.target?.closest?.('textarea,input,form')||!PlayerBook.name)return;
- if(mode==='menu'&&e.target?.closest?.('button')&&['Enter','Space'].includes(e.code))return;
+ if((mode==='menu'||panel)&&e.target?.closest?.('button')&&['Enter','Space'].includes(e.code))return;
  const k=e.code;if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(panel==='settings'){
+    if(k==='Escape'){e.preventDefault();backSettings()}
+    if(k==='Tab'){
+      const buttons=$('panel').querySelectorAll('button'),from=e.shiftKey?0:buttons.length-1;
+      if(document.activeElement===buttons[from]){e.preventDefault();buttons[buttons.length-1-from].focus()}
+    }
+    return
+ }
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(k==='KeyL'&&!panel){$('language').click();return}
@@ -7316,6 +7534,7 @@ function onKey(e){
  controls.add(k);
  if(game.phase!=='field')return;
  const p=F.hero(game);
+ if(k==='KeyU'){aim=fieldPrefs.toggle?!aim:true;return}
  if(k==='KeyM')show('map');
  if(k==='KeyY'){
    shoulderSide*=-1;
@@ -7358,7 +7577,7 @@ $('buttons').onclick=()=>{
 };
 for(const keys of [
  {KeyZ:'↶',ArrowUp:'↑',KeyX:'↷',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',KeyM:'Map',KeyQ:'Face',Escape:'Ⅱ'},
- {KeyP:'Run',KeyY:'Side',KeyN:'Dodge',KeyB:'Guard',Digit1:'Knife',Digit2:'Pistol',KeyR:'Reload',KeyC:'Hide',Space:'Jump',KeyF:'Attack',KeyT:'Scan',KeyG:'Crew',KeyE:'Use',Digit3:'Eat',Digit4:'Drink',KeyH:'Help'}
+ {KeyP:'Run',KeyU:'Aim',KeyY:'Side',KeyN:'Dodge',KeyB:'Guard',Digit1:'Knife',Digit2:'Pistol',KeyR:'Reload',KeyC:'Hide',Space:'Jump',KeyF:'Attack',KeyT:'Scan',KeyG:'Crew',KeyE:'Use',Digit3:'Eat',Digit4:'Drink',KeyH:'Help'}
 ]){
  const rack=document.createElement('div');$('pad').append(rack);
  for(const [key,label] of Object.entries(keys)){
@@ -7368,10 +7587,14 @@ for(const keys of [
      onKey({code:key,preventDefault(){}});
      if(!panel)taps.add(key)
    };
-   b.onlostpointercapture=()=>controls.delete(key)
+   b.onlostpointercapture=()=>releaseKey(key)
  }
 }
-window.addEventListener('keyup',e=>controls.delete(e.code));
+function releaseKey(k){
+ controls.delete(k);
+ if(k==='KeyU'&&!fieldPrefs.toggle&&!drag)aim=false
+}
+window.addEventListener('keyup',e=>releaseKey(e.code));
 
 const surface=$('world');
 const locked=()=>document.pointerLockElement===surface;
@@ -7405,10 +7628,13 @@ surface.oncontextmenu=e=>e.preventDefault();
 surface.onmousedown=e=>{
  if(mode!=='play'||panel)return;
  if(free&&!locked())capture();
- if(e.button===2){aim=game.phase==='field';drag=true;px=e.clientX;py=e.clientY}
+ if(e.button===2){aim=game.phase==='field'&&(!fieldPrefs.toggle||!aim);drag=true;px=e.clientX;py=e.clientY}
  if(e.button===0)shoot=click=true
 };
-window.addEventListener('mouseup',e=>{if(e.button===2)drag=aim=false;if(!e.button)shoot=false});
+window.addEventListener('mouseup',e=>{
+ if(e.button===2){drag=false;if(!fieldPrefs.toggle&&!controls.has('KeyU'))aim=false}
+ if(!e.button)shoot=false
+});
 window.addEventListener('mousemove',e=>{
  if(locked())rotate(e.movementX,e.movementY);
  else if(drag){rotate(e.clientX-px,e.clientY-py);px=e.clientX;py=e.clientY}
@@ -7478,7 +7704,7 @@ function animate(now){
  }
  if(graphics==='auto'&&!panel&&(mode==='play'||mode==='intro'||mode==='outro'))display.sample(dt);
  const profile=display.current(graphics);
- view.render(game,visual,mode,intro,yaw,pitch,aim,profile.lit,zoom,shoulderSide,profile);
+ view.render(game,visual,mode,intro,yaw,pitch,aim,profile.lit,zoom,shoulderSide,profile,fieldPrefs.steady);
  if(mode==='play'){if(openingFrames>0)openingFrames--;hud();if(net.active)banner()}
  $('boot').hidden=true;
  requestAnimationFrame(animate)
