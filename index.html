@@ -73,7 +73,8 @@ footer b{color:var(--mint);font-weight:600}
 .bar{height:6px;width:100%;background:#ffffff2e;border-radius:6px;margin:.36em 0;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--mint)}
 #energy{background:#f4ba63}
-#stocks{display:flex;gap:1em;margin-top:.5em;color:#f0debd;font-size:.89em}
+#stocks,#benchStocks{display:flex;gap:1em;margin-top:.5em;color:#f0debd;font-size:.89em}
+#benchStocks{flex-wrap:wrap}
 #hint,#prompt,#feed,#heading{position:absolute;left:50%;transform:translateX(-50%);text-align:center;background:#041f23dc;padding:.45em 1em;border-radius:6px}
 #hint{bottom:var(--p);font-size:.86em;max-width:41vw}
 #prompt{bottom:23%;background:#ffcf73;color:#172622;text-shadow:none;font-weight:700}
@@ -2736,7 +2737,7 @@ const Frost=(()=>{
        if(!s.alarm){emit(s,'bark','Shepherd warning · '+(q.team<0?q.type:'rival')+' nearby');s.alarm=7}
      }
    }
-   if(s.guardian==='waiting'&&s.claimed&&s.solved.every(Boolean)&&!missing(s).length&&(s.seats?alive(s,0).some(v=>s.seats.includes(v.id)&&d(v,station)<32):d(p,station)<32)){
+   if(s.guardian==='waiting'&&s.claimed&&s.solved.every(Boolean)&&!s.parts.includes(2)&&!missing(s).length&&(s.seats?alive(s,0).some(v=>s.seats.includes(v.id)&&d(v,station)<32):d(p,station)<32)){
      s.guardian='attacking';const b=s.units[33];b.hp=b.max;b.think=0;
      s.waypoint=null;emit(s,'roar','Hollow King at the bridge! Protect the track.')
    }
@@ -2757,7 +2758,8 @@ const Frost=(()=>{
    if(s.chapter===4&&!s.key)check(s.keyPoint,4,'key','Take station key',0,-6);
    if(!s.bond)check(s.horse,4,'horse','Befriend horse · J to ride',0,-3);
    if(!s.dog)check(s.hound,4,'dog','Befriend shepherd',0,-3);
-   for(const [i,h] of huts.entries())if(house(p)===h)check(h,6.5,'stash','Open hidden locker',i,2);
+   const hut=house(p);
+   if(hut)check(hut,6.5,'stash','Open hidden locker',hut.id,2);
    for(let i=0;i<s.loot.length;i++){
      const b=s.loot[i],n=min(b.n,room(s,b.k));if(b.n)check(b,3,'take',n?'Take '+n+' '+b.k:b.k+' full',i,n?0:9)
    }
@@ -2976,7 +2978,13 @@ const Frost=(()=>{
      else if(s.ride>=finish-128)end(s,true,'Cedar made it to Sunhaven.');
      return
    }
-   const cutoff=gate(s)||(!s.key?s.keyPoint:sites.find((q,i)=>!s.solved[i])||station);
+   // The cliff shrine lies beyond the railway. The train can freeze first
+   // even while the last component is still reachable in the hills.
+   let cutoff=gate(s);
+   if(!cutoff){
+     cutoff=s.key?station:s.keyPoint;
+     for(let i=0;i<sites.length;i++)if(!s.solved[i]&&sites[i].z<cutoff.z)cutoff=sites[i]
+   }
    const lost=s.parts.includes(2)&&parts.some(k=>s.stash.some((st,i)=>st[k]&&huts[i].z<=s.front));
    if(lost){end(s,false,'The ice sealed a train part inside a locker.');return}
    if(cutoff.z<=s.front){end(s,false,cutoff.name+' froze before you could get through.');return}
@@ -3246,7 +3254,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=ValleyCamera;
 <script>
 // Layered drooping boughs with a forked tip, generated once for instancing.
 function highFir(T,seed){
- const r=Frost.rng(seed),p=[],col=[],idx=[],uv=[];
+ const r=Frost.rng(seed),p=[],col=[],idx=[],uv=[],branch=[];
  for(let i=0;i<75;i++){
    const t=i/75,a=i*2.399+.28*r(),base=.198+.821*t+.041*r(),span=(.43+2.65*(1-t)**.69)*(.65+.46*r());
    const c=new T.Color([0x1b3831,0x2e4639,0x3e5448,0x19302d,0x344e44][i%5]);
@@ -3258,6 +3266,7 @@ function highFir(T,seed){
        const w=side*span*(.042+.186*Math.sin(Math.PI*u)**.67)*(.83+r()*.27);
        const reach=side?.049*span:0;
        uv.push(.5+.5*side,u);
+       branch.push(Math.sin(a)*span*.6,base-.016*span,Math.cos(a)*span*.6,span*.47);
        p.push(x+w*Math.cos(a)+Math.sin(a)*reach,y-.082*Math.abs(w)-r()*.018,z-w*Math.sin(a)+Math.cos(a)*reach);
        const f=.45+.46*u+r()*.21+(side===0?.25:0);
        col.push(c.r*f,c.g*f,c.b*f)
@@ -3266,7 +3275,7 @@ function highFir(T,seed){
      if(k)idx.push(j-3,j,j+1,j-3,j+1,j-2,j-2,j+1,j+2,j-2,j+2,j-1)
    }
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('branch',new T.Float32BufferAttribute(branch,4));g.setIndex(idx);g.computeVertexNormals();return g
 }
 function valleyCloud(s){
  const w=Frost.weather(s);
@@ -4818,7 +4827,7 @@ function understory(T,K,F,geo,frozen,add,bed){
 </script>
 <script>
 /* A continuous jungle basin. The height sampler is shared with movement and line of sight. */
-function jungleWorld(T,K,F,scene,cam){
+function jungleWorld(T,K,F,scene,cam,sun){
  const {group,box,orb,cyl,bar,rock,bake,halo,sign}=K,{sin,cos,PI,max,min,abs,hypot}=Math;
  const tau=2*PI,r=K.rng(994),h=F.height,C=n=>new T.Color(n);
  const high=createHighlands(T,K),clock={value:0},ice={value:-220},V=T.Vector3;
@@ -4846,27 +4855,38 @@ function jungleWorld(T,K,F,scene,cam){
    }
  });
  shade.colorSpace=T.NoColorSpace;
- function frozen(m,wind=false,leaves=false,ground=false){
-   m.customProgramCacheKey=()=>ground?'snowpack':wind?'canopy':leaves?'bough':'frozen';
+ function frozen(m,wind=false,leaves=false,ground=false,pine=false){
+   m.customProgramCacheKey=()=>ground?'snowpack':pine?'pine':wind?'canopy':leaves?'bough':'frozen';
    m.onBeforeCompile=s=>{
      if(ground){
        s.uniforms.snowSheet={value:K.textures.snow};s.uniforms.snowSlope={value:K.textures.snowN};
        s.uniforms.forestBed={value:K.textures.earth};
      }
      s.uniforms.contactShade={value:shade};s.uniforms.pivot=shoulder;s.uniforms.iceFront=ice;s.uniforms.breeze=clock;
-     s.vertexShader='varying vec3 posWorld;\nuniform float breeze;\n'+s.vertexShader.replace('#include <project_vertex>',`
+     s.vertexShader=(pine?'attribute vec4 branch;uniform vec3 pivot;\n':'')+'varying vec3 posWorld;\nuniform float breeze;\n'+s.vertexShader.replace('#include <project_vertex>',`
        vec4 fp=vec4(transformed,1.);
        #ifdef USE_INSTANCING
        fp=instanceMatrix*fp;
        #endif
        posWorld=(modelMatrix*fp).xyz;
+       `+(pine?`
+       // A near-camera bough folds back toward the trunk as a whole. The
+       // light still sees its original silhouette in the shadow pass.
+       vec3 centre=(instanceMatrix*vec4(branch.xyz,1.)).xyz;
+       vec3 ray=pivot-cameraPosition;
+       float along=clamp(dot(centre-cameraPosition,ray)/max(.001,dot(ray,ray)),0.,.91);
+       float distanceToArm=length(centre-cameraPosition-ray*along);
+       float spread=branch.w*length(instanceMatrix[0].xyz);
+       float open=smoothstep(.68,1.54,distanceToArm-spread);
+       transformed.xz*=.045+.955*open;
+       `:'')+`
        `+(wind?'transformed.x+=.072*sin(posWorld.x*.51+posWorld.z*.49+breeze*1.68)*min(1.,abs(position.y)*.6);':'')+`
        #include <project_vertex>
      `);
      s.fragmentShader='uniform float breeze;uniform sampler2D snowSheet, snowSlope, forestBed;uniform sampler2D contactShade;uniform vec3 pivot;varying vec3 posWorld;\nuniform float iceFront;\n'+s.fragmentShader.replace('#include <color_fragment>',`
        #include <color_fragment>
        float band=iceFront-posWorld.z+.71*sin(posWorld.x*.71)+.21*sin(posWorld.x*3.);
-       `+((wind||leaves)?`
+       `+((wind||leaves)&&!pine?`
        vec3 arm=pivot-cameraPosition;
        float reach=clamp(dot(arm,posWorld-cameraPosition)/max(.001,dot(arm,arm)),0.,1.);
        if(distance(cameraPosition+reach*arm,posWorld)<.95 && reach<.999)discard;
@@ -4969,6 +4989,19 @@ function jungleWorld(T,K,F,scene,cam){
  terrainTex.wrapS=terrainTex.wrapT=T.RepeatWrapping;terrainTex.anisotropy=4;
  const floorMat=frozen(new T.MeshStandardMaterial({vertexColors:true,roughness:.94,map:terrainTex,normalMap:K.textures.earthN,normalScale:new T.Vector2(.57,.57)}),false,false,true);
  const chunks=[];
+ // Reuse the full-resolution boundary on all four sides of each distant
+ // patch. Adjacent patches can switch detail independently without cracks.
+ const coarseIndex=(()=>{
+   const idx=[],n=44,stride=n+1;
+   for(let j=0;j<n;j+=2)for(let i=0;i<n;i+=2){
+     const a=j*stride+i,b=a+2,c=b+stride*2,d=c-2;
+     if(i&&j&&i<n-2&&j<n-2){idx.push(a,b,c,a,c,d);continue}
+     const centre=a+stride+1;
+     const edge=(x,y,split)=>split?idx.push(x,(x+y)/2,centre,(x+y)/2,y,centre):idx.push(x,y,centre);
+     edge(a,b,!j);edge(b,c,i===n-2);edge(c,d,j===n-2);edge(d,a,!i)
+   }
+   return new T.Uint16BufferAttribute(idx,1)
+ })();
  // Sample the same valley grid as the land mesh for shoals and reflected ridge lines.
  const elevations=new Uint8Array(617*485);
  for(let ix=-7;ix<7;ix++)for(let iz=-7;iz<4;iz++){
@@ -4985,17 +5018,25 @@ function jungleWorld(T,K,F,scene,cam){
      if(i&&j)idx.push(k-n-2,k-1,k,k-n-2,k,k-n-1)
    }
    const obj=mesh(scene,geo(p,cols,idx,uv),floorMat);obj.receiveShadow=true;
-   chunks.push({obj,x:ix*60+30,z:iz*60+30,radius:238})
+   const distant=new T.BufferGeometry();
+   for(const [name,attr] of Object.entries(obj.geometry.attributes))distant.setAttribute(name,attr);
+   distant.setIndex(coarseIndex);
+   chunks.push({obj,x:ix*60+30,z:iz*60+30,radius:238,lod:[obj.geometry,distant],terrain:true,level:0})
  }
  const wake={value:new V(0,0,0)};
  const bed=new T.DataTexture(elevations,617,485,T.RedFormat);
  bed.magFilter=bed.minFilter=T.LinearFilter;bed.needsUpdate=true;
- const water=mesh(scene,new T.PlaneGeometry(860,960,176,200),new T.ShaderMaterial({
+ // The water vertex shader only displaces the ocean after z=176. Replace
+ // the flat inland rows with one strip, retaining the ocean's exact seam.
+ const sheet=new T.PlaneGeometry(860,960,176,200),surfaceIndex=[],join=121*177;
+ for(let i=0;i<176;i++)surfaceIndex.push(i,i+join,i+1,i+join,i+join+1,i+1);
+ sheet.setIndex(surfaceIndex.concat(Array.from(sheet.index.array.slice(121*176*6))));
+ const water=mesh(scene,sheet,new T.ShaderMaterial({
    uniforms:{clock,ice,wake,field:{value:field},shore:{value:bed},cover:{value:shade},details:clouds},vertexShader:`uniform float clock,ice; varying vec3 P;
    void main(){
      P=(modelMatrix*vec4(position,1.)).xyz;
      float sea=smoothstep(176.,202.,P.z)*smoothstep(-1.,2.,P.z-ice);
-     P.y+=sea*(.21*sin(P.x*.39+P.z*.12-clock*1.4)+.14*sin(P.z*.48+clock*.89));
+     P.y+=sea*(.205*sin(P.x*.24+P.z*.103-clock*1.33)+.125*sin(P.z*.292-P.x*.156+clock*1.08)+.07*sin(P.x*.13-P.z*.34-clock*.91));
      gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
    }`,
    fragmentShader:`uniform float clock,ice;uniform vec3 wake;uniform sampler2D field,shore,cover;uniform bool details;varying vec3 P;
@@ -5015,7 +5056,19 @@ function jungleWorld(T,K,F,scene,cam){
      float concentric=sin(16.*rad-clock*10.+n*1.6);
      float wash=wake.z*smoothstep(.09,.26,rad)*(1.-smoothstep(.27,2.19,rad));
      waves+=concentric*wash*delta/max(.002,rad);
-     vec3 N=normalize(vec3(waves.x*.096,1.,waves.y*.12));
+     float sea=smoothstep(176.,202.,p.y);
+     vec2 slopes=waves*vec2(.096,.12);
+     if(sea>.0){
+       // Cross swells and short wind ripples break up the reflection of the low sun.
+       vec2 wind=vec2(.82,.53)*clock;
+       vec2 patches=texture2D(field,(p*.43-wind*.35)/128.).rg-.5;
+       vec2 ripples=texture2D(field,(p*vec2(1.67,3.46)+wind*1.12+patches*1.9)/128.).rg-.5;
+       vec2 chop=texture2D(field,(p*vec2(5.7,9.2)-wind*2.6)/128.).rg-.5;
+       vec2 swell=vec2(.049,.021)*cos(dot(p,vec2(.24,.103))-1.33*clock)+
+                  vec2(-.0195,.0365)*cos(dot(p,vec2(-.156,.292))+1.08*clock);
+       slopes=mix(slopes,patches*.085+ripples*.104+chop*.067-swell,sea);
+     }
+     vec3 N=normalize(vec3(slopes.x,1.,slopes.y));
      vec3 normalIce=normalize(vec3(.014*(grains-.5),1.,.021*(noiseAt(p*8.)-.5)));
      vec3 normalView=normalize(mix(N,normalIce,frost));
      vec3 eye=normalize(cameraPosition-P),dir=reflect(-eye,normalView);
@@ -5038,6 +5091,13 @@ function jungleWorld(T,K,F,scene,cam){
      float caustic=abs(sin(7.*p.x+3.*n+2.*w+t)+cos(8.*p.y+6.*w-t));
      c+=vec3(.076,.16,.132)*(.38+smoothstep(1.52,1.96,caustic))*(1.-smoothstep(.04,1.3,deep));
      c=mix(c,sky,.21+.77*fres);
+     if(sea>0.){
+       float swellShadow=smoothstep(-.23,.34,P.y-.38+.11*w);
+       vec3 depthColor=mix(vec3(.037,.116,.147),vec3(.093,.232,.245),swellShadow);
+       c=mix(c,mix(depthColor,sky,.135+.79*fres),sea);
+       float pier=abs(p.x-9.)+slopes.x*5.;
+       c*=1.-sea*.48*(1.-smoothstep(1.1,3.55,pier));
+     }
      float cascade=length((p-vec2(-44.,-366.))*vec2(.8,1.));
      float spray=(1.-smoothstep(1.,9.,cascade))*(.54+.38*sin(clock*3.-2.*cascade+8.*w));
      float froth=spray+wash*smoothstep(.38,.93,concentric)+edge*(.16+.29*sin(12.*deep+3.*w-clock));
@@ -5054,7 +5114,8 @@ function jungleWorld(T,K,F,scene,cam){
      c=mix(c,dark,frost);
      c=mix(c,vec3(.76,.816,.835),edge*(.2+.64*frost)*(.4+.64*grains));
      vec3 L=normalize(vec3(-.61,.43,.72));
-     c+=vec3(1.,.81,.54)*pow(max(0.,dot(dir,L)),132.)*1.4;
+     float spec=max(0.,dot(dir,L));
+     c+=vec3(1.,.81,.54)*mix(pow(spec,132.)*1.4,.29*pow(spec,52.)+2.1*pow(spec,590.),sea);
      c=mix(c,vec3(.57,.65,.71),1.-exp(-dist*dist*.000089));
       #ifndef TONE_MAPPING
         c=pow(max(vec3(0.),c),vec3(2.1));
@@ -5107,7 +5168,7 @@ function jungleWorld(T,K,F,scene,cam){
    });
    tex.anisotropy=2;return tex
  }
- const firMat=frozen(new T.MeshLambertMaterial({map:foliageMap(true),emissive:0x172320,side:T.DoubleSide,alphaTest:.32,vertexColors:true}),true);
+ const firMat=frozen(new T.MeshLambertMaterial({map:foliageMap(true),emissive:0x172320,side:T.DoubleSide,alphaTest:.32,vertexColors:true}),true,false,false,true);
  const canopyMat=frozen(new T.MeshLambertMaterial({map:foliageMap(false),emissive:0x222c19,side:T.DoubleSide,alphaTest:.36}),true);
  // Overlapping angled sprays preserve the silhouette from above and below.
  const crown=(()=>{
@@ -5147,10 +5208,17 @@ function jungleWorld(T,K,F,scene,cam){
  const bark=new T.CylinderGeometry(.29,1,1,9),ball=new T.IcosahedronGeometry(1,2),nut=new T.IcosahedronGeometry(1,0);
  const fir=highFir(T,488);
  const mat=frozen(new T.MeshLambertMaterial({flatShading:false}),false,true),groups=new Map(),dummy=new T.Object3D();
+ const conifers=[];
+ fir.computeBoundingBox();
  function add(id,g,x,y,z,w,l,t,color,ry=0,rx=0,rz=0,material=mat,range=114){
+   dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,l,t);dummy.updateMatrix();
+   if(g===fir){
+     const matrix=dummy.matrix.clone();
+     const bounds=fir.boundingBox.clone().applyMatrix4(matrix).expandByScalar(.27).getBoundingSphere(new T.Sphere());
+     conifers.push({x,z,matrix,bounds,level:0});return
+   }
    const a=floor(x/40),b=floor(z/40),key=id+' '+a+' '+b;
    if(!groups.has(key))groups.set(key,{g,material,list:[],x:a*40+20,z:b*40+20,radius:range});
-   dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,l,t);dummy.updateMatrix();
    groups.get(key).list.push([dummy.matrix.clone(),C(color)])
  }
  function floor(n){return Math.floor(n)}
@@ -5224,8 +5292,42 @@ function jungleWorld(T,K,F,scene,cam){
     }
     shape.setIndex(idx);return shape
  }
+ // One batch per detail level and shadow requirement. An off-camera tree
+ // still contributes its silhouette if it overlaps the sunlight volume.
+ const firLODs=[fir,simplify(fir,11,[2,4,6,8,10]),simplify(fir,11,[3,6,10]),simplify(fir,11,[5,10])];
+ const viewVolume=new T.Frustum(),viewMatrix=new T.Matrix4();
+ const treeBatches=Array.from({length:8},(_,i)=>{
+   const o=new T.InstancedMesh(firLODs[i%4],firMat,conifers.length);
+   o.castShadow=i<4;o.receiveShadow=true;o.frustumCulled=false;o.matrixAutoUpdate=false;
+   o.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   scene.add(o);return {o,ids:new Int32Array(conifers.length).fill(-1),dirty:false}
+ });
+ function pineVisibility(rich){
+   cam.updateMatrixWorld();
+   viewVolume.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+   if(rich){sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun)}
+   const shadeVolume=rich&&sun.shadow.getFrustum(),limit=rich?147:124;
+   for(const {o} of treeBatches)o.count=0;
+   for(let i=0;i<conifers.length;i++){
+     const tree=conifers[i],dx=tree.x-cam.position.x,dz=tree.z-cam.position.z,d2=dx*dx+dz*dz;
+     if(d2>limit*limit)continue;
+     const shadow=rich&&shadeVolume.intersectsSphere(tree.bounds);
+     if(!shadow&&!viewVolume.intersectsSphere(tree.bounds))continue;
+     const old=tree.level;
+     tree.level=d2<(old===0?15:13)**2?0:d2<(old<2?34:31)**2?1:d2<(old<3?67:62)**2?2:3;
+     const batch=treeBatches[tree.level+(shadow?0:4)],slot=batch.o.count++;
+     if(batch.ids[slot]!==i){
+       batch.ids[slot]=i;batch.dirty=true;batch.o.setMatrixAt(slot,tree.matrix)
+     }
+   }
+   for(const batch of treeBatches){
+     const o=batch.o;o.visible=o.count>0;
+     if(batch.dirty){
+       o.instanceMatrix.addUpdateRange(0,o.count*16);o.instanceMatrix.needsUpdate=true;batch.dirty=false
+     }
+   }
+ }
  const detail=new Map([
-   [fir,[fir,simplify(fir,11,[2,5,8,10]),simplify(fir,11,[5,10])]],
    ...[fern,shrub].map(g=>[g,[g,simplify(g,15,[2,5,8,11,14]),simplify(g,15,[4,9,14])]]),
    ...[rush,tuft].map(g=>[g,[g,simplify(g,6,[2,4,5]),simplify(g,6,[2,5])]])
  ]);
@@ -5435,9 +5537,44 @@ function jungleWorld(T,K,F,scene,cam){
    box(tracks,0xc4c6ae,k*1.16,.281,226,.19,.04,273,'steel');
    box(tracks,0x45352b,k*1.48,-.25,270,.43,.5,180,'wood');
    for(let z=185;z<361;z+=7.8)box(tracks,0x594438,k*1.43,-1.62,z,.54,3.3,.56,'wood')
+   for(let z=185;z<353;z+=7.8){
+     const x=k*1.44;
+     bar(tracks,0x534235,[x,-2.68,z],[x,-.28,z+7.8],.136,'wood',5);
+     bar(tracks,0x414040,[x,-.28,z],[x,-2.68,z+7.8],.091,'steel',5);
+     box(tracks,0x282d2f,x,-.61,z,.61,.24,.62,'steel');
+     box(tracks,0x363532,x,-1.98,z,.63,.15,.67,'steel')
+   }
  }
  bake(tracks,false);
  const rail=buildTrain(T,K,scene,8.2,true);rail.train.rotation.y=-PI/2;
+ // The first glimpse on foot is the back of the last carriage.
+ const tail=group(rail.train,-20.1,0,0),iron=0x263332,oak=0x554033,trim=0xa88554;
+ box(tail,0x193533,-.029,2.64,0,.067,2.11,2.86,'wood');
+ for(const y of [1.67,2.33,3.55])box(tail,trim,-.082,y,0,.043,.054,2.85,'brass');
+ for(const side of [-1,1]){
+   const z=side*.897;
+   box(tail,iron,-.103,2.98,z,.12,1.05,.82,'steel');
+   box(tail,trim,-.16,2.98,z,.038,.947,.7,'brass');
+   box(tail,0xffda99,-.19,2.99,z,.024,.846,.606,'lamp');
+   box(tail,iron,-.22,2.99,z,.03,.874,.031,'wood');
+   box(tail,iron,-.22,3.14,z,.03,.032,.68,'wood');
+   box(tail,iron,-.146,2.6,side*1.395,.175,2.09,.087,'steel');
+   cyl(tail,iron,-.2,2.03,side*1.064,.172,.206,'x','steel',1,12);
+   cyl(tail,trim,-.32,2.03,side*1.064,.141,.052,'x','brass',1,14);
+   cyl(tail,0xa12d19,-.36,2.03,side*1.064,.103,.041,'x','glass',1,14);
+   halo(tail,-.41,2.03,side*1.064,.88,.69,0xff5021);
+   bar(tail,trim,[-.25,1.68,side*.493],[-.25,2.61,side*.493],.032,'brass',8);
+   for(const y of [1.79,2.54])bar(tail,trim,[-.24,y,side*.493],[0,y,side*.493],.03,'brass');
+   for(let j=0;j<7;j++)cyl(tail,0x927556,-.24,1.74+j*.286,side*1.399,.027,.032,'x','brass',1,8)
+ }
+ box(tail,oak,-.117,2.6,0,.127,1.99,.868,'wood');
+ box(tail,iron,-.204,2.99,0,.06,.88,.642,'steel');
+ box(tail,0x344e55,-.244,2.99,0,.036,.78,.536,'glass');
+ box(tail,iron,-.24,2.017,0,.1,.625,.65,'wood');
+ box(tail,trim,-.243,2.44,.31,.093,.059,.162,'brass');
+ for(let j=0;j<3;j++)box(tail,0x443932,-.22-j*.119,1.55-j*.22,0,.4,.102,.94,'wood');
+ sign(tail,'SR  03',-.304,2.054,0,.574,.225,'#172624','#f0c38e').rotation.y=-PI/2;
+ bake(tail);
  const installed=[group(rail.train),group(rail.train),group(rail.train)];
  const walk=group(rail.train);
  for(let i=0;i<3;i++){
@@ -5461,16 +5598,34 @@ function jungleWorld(T,K,F,scene,cam){
  const station=group(scene,9,2.5,128);
  for(const k of [-1,1])for(let j=0;j<12;j++){
     const z=r()*24-19;
-    rock(station,0x587938,k*(1.9+r()*.52),.34,z,.63,.78,.72,'landscape')
+    rock(station,0x646054,k*(1.74+r()*.22),.006,z,.35,.17,.54,'crag').rotation.y=z
  }
  for(let i=0;i<3;i++){
-   const x=-6.6-i*.36;box(station,0x653c22,x,.7+i*.6,-10,1.27,1.17,1.3,'wood')
+   const x=-6.6-(i%2)*1.43,y=.53+(i===2?1.04:0);
+   box(station,0x724f33,x,y,-10,1.27,1.02,1.3,'wood');
+   for(const k of [-1,1]){
+     box(station,iron,x+.47*k,y,-10,.079,1.04,1.35,'steel');
+     box(station,0x976c45,x,y+.44*k,-10.67,1.28,.102,.075,'wood')
+   }
+   box(station,0x8b6846,x,y,-10.69,1.34,.089,.064,'wood',.66)
  }
  for(const side of [-1,1]){
    for(const z of [-4,1])box(station,0x644231,6*side,2.7,z,.28,5.4,.29,'wood');
    box(station,0x74482a,6*side,4.83,-1.5,.27,1.26,5.5,'wood');
    const plaque=sign(station,'SUNHAVEN',6.21*side,4.83,-1.5,5.2,1.11);
-   plaque.rotation.y=side*PI/2
+   plaque.rotation.y=side*PI/2;
+   const inset=sign(station,'SUNHAVEN',5.79*side,4.83,-1.5,5.2,1.11);
+   inset.rotation.y=-side*PI/2;
+   for(const z of [-4,1]){
+     box(station,iron,6*side,.59,z,.37,1.2,.38,'steel');
+     box(station,iron,6*side,3.93,z,.38,.17,.38,'steel');
+     box(station,iron,6*side,3.72,z-.38,.15,.13,.98,'steel');
+     cyl(station,0x422f24,6*side,3.4,z-.77,.27,.17,'y','steel',.39,10);
+     cyl(station,0xffcd66,6*side,3.125,z-.77,.165,.415,'y','lamp',1,10);
+     cyl(station,iron,6*side,2.896,z-.77,.193,.085,'y','steel',1,10);
+     for(const k of [-1,1])box(station,iron,6*side+k*.118,3.13,z-.9,.027,.49,.035,'steel');
+     halo(station,6*side,3.16,z-.98,2.59,.46,0xffad57)
+   }
  }
  bake(station);
  const town=group(scene,9,0,333);
@@ -5479,16 +5634,21 @@ function jungleWorld(T,K,F,scene,cam){
    box(town,0xedbd66,side*3.15,2.14,0,2.15,.14,58,'wood');
    for(let j=0;j<15;j++){
      let y=4+(j%3===2?6:0)+r()*5,x=side*(11+10*(j%3)),z=10*floor(j/3)-20;
-     const wall=[0xffdaa3,0xffb387,0x91c8b9,0xffcc75,0xffe7b5][floor(r()*5)];
+     const wall=[0xc7af91,0xb88063,0x688582,0xbc9458,0xd7c5a9][floor(r()*5)];
      box(town,wall,x,2+y/2,z,6,y,6,'paint');
      box(town,0x92472c,x,1.99+y,z,6.64,.38,6.64,'wood');
-     cyl(town,j%4?0xb73c1c:0x116563,x,3.2+y,z,4.89,2.6,'y','paint',0,4).rotation.y=PI/4;
+     cyl(town,j%4?0x6f4334:0x315257,x,3.2+y,z,4.89,2.6,'y','paint',0,4).rotation.y=PI/4;
+     box(town,0x645448,x+1.86,3.44+y,z+.85,.66,2.55,.81,'stone');
+     box(town,0x54463e,x+1.86,4.74+y,z+.85,.8,.19,.95,'stone');
+     box(town,0x665647,x,2.33,z,6.18,.68,6.18,'stone');
      for(let k=0;k<2;k++){
        box(town,0x164844,x-3.04+6.08*k,3.38,z,.12,2.75,1.53,'wood');
        for(let f=3.82;f<y+1;f+=2.65){
          const u=x+1.41*(k*2-1);
          box(town,0x13464c,u,f,z-3.01,1.36,1.66,.16,'paint');
          box(town,0xf8df92,u,f,z-3.11,.9,1.23,.07,'lamp');
+         box(town,0x47372d,u,f,z-3.17,.068,1.26,.066,'wood');
+         box(town,0x47372d,u,f+.12,z-3.17,1.02,.066,.066,'wood');
          box(town,0x814121,u,f-.83,z-3.17,1.64,.16,.4,'wood');
          box(town,0x18575b,x-side*3.04,f,z+1.71*(k*2-1),.16,1.61,1.14,'paint');
          box(town,0xffd18c,x-side*3.14,f,z+1.71*(k*2-1),.08,1.19,.83,'lamp')
@@ -5499,6 +5659,7 @@ function jungleWorld(T,K,F,scene,cam){
       const z=j*8.6;
       cyl(town,0x24544d,side*3.6,3.65,z,.085,3.15,'y','steel',.76,8);
       orb(town,0xffda80,side*3.6,5.4,z,.25,.39,.25,'lamp');
+      if(j<1)halo(town,side*3.6,5.4,z-.3,3.6,.46,0xffbc62);
       if(j%2){
          const x=side*(j===-3?12:6.7),H=6+r()*2;
          cyl(town,0x745137,x,1.97+H*.5,z,.37,H,'y','wood',.62,8);
@@ -5568,14 +5729,15 @@ function jungleWorld(T,K,F,scene,cam){
        sp.position.set(x,max(.5,h(x,z))+(i<27?.6+u*2.34:2+u*8),z);
        sp.scale.set(8+6*u,(i<27?3.7:12.1)*(1+.35*u),1);sp.material.opacity=(1-u)*.81
     }
+    pineVisibility(rich);
     for(const g of chunks){
       const dx=g.x-cam.position.x,dz=g.z-cam.position.z,d2=dx*dx+dz*dz;
       const reach=g.radius*(rich||g.radius>170?1:.82)+21;
       g.obj.visible=d2<reach*reach;
       if(!g.obj.visible||!g.lod)continue;
       // Use a small dead band so a swaying camera never toggles detail each frame.
-      const pine=g.radius>100,near=(pine?49:36)+(g.level===0?3:0),far=(pine?88:48)+(g.level<2?4:0);
-      const level=d2<near*near?0:d2<far*far?1:2;
+      const near=g.level===0?30:27,far=g.level<2?49:45;
+      const level=g.terrain?Number(d2>(g.level===0?135:127)**2):d2<near*near?0:d2<far*far?1:2;
       if(level!==g.level){g.level=level;g.obj.geometry=g.lod[level]}
     }
     for(const {g,hut,roof} of cabins){
@@ -5951,7 +6113,7 @@ function frostView(canvas){
  }
  const env=new T.DataTexture(sky,128,64);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;env.needsUpdate=true;scene.environment=env;
  const landRoot=group(scene),field=group(scene),props=group(field);
- const land=jungleWorld(T,K,F,landRoot,cam),cast=mountainCast(T,K),story=FrostStory.make(T,K,cast,scene,cam);
+ const land=jungleWorld(T,K,F,landRoot,cam,sun),cast=mountainCast(T,K),story=FrostStory.make(T,K,cast,scene,cam);
  scene.add(land.skybox,...land.mountains);
  const wildlife=frostCreatures(T,K,cast,props,F);
  const coats=[0x394648,0x624138,0x44444d,0x63513e,0x4a3431,0x424739,0x393f49,0x33414d,0x6f5545,0x82745b],trim=[0x8fbea9,0xffb027,0xd694ff,0xffce75,0xf995c1,0xb9df85,0xd3dfeb,0x91c4ed,0xd99b65,0xffdd88];
@@ -7076,7 +7238,7 @@ function show(name,obj=null){
    }else if(name==='train'){
      title='Locomotive workshop';html='<p>Fit the drive, then the electrics, then the steam line.</p>';
      for(let j of sockets)html+=row(F.parts[j],['At site','Carried','In locker','Installed'][s.parts[j]]+' '+btn('fit'+j,'Fit',sockets[s.engine]===j,s.parts[j]!==1));
-     html+='<div id="stocks">'+stockLine()+'</div><p id="error">Reserve 4 wood, 5 coal, 3 water, 3 food and one coat.</p>';
+     html+='<div id="benchStocks">'+stockLine()+'</div><p id="error">Reserve 4 wood, 5 coal, 3 water, 3 food and one coat.</p>';
      actions=btn('depart','Board train',true,s.engine!==3)+actions
    }
  }
@@ -7201,7 +7363,7 @@ function drawLand(c,cx,cz,scale){
  track('#348898',8,x=>[x,F.river(x)]);track('#348898',6,z=>[F.stream(z),z]);
  c.fillStyle='#368790';c.fillRect(0,Y(184),w,h);c.fillStyle='#183239';c.fillRect(X(7),Y(100),4*scale,130*scale)
 }
-function chart(canvas,full){
+function chart(canvas,full,route=goal(game)){
  const s=game,c=canvas.getContext('2d'),p=F.hero(s),w=canvas.width,h=canvas.height,scale=full?w/764:w/122,
   cx=full?0:p.x,cz=full?-80:p.z,X=x=>w*.5+(x-cx)*scale,Y=z=>h*.5+(z-cz)*scale;
  c.fillStyle='#123b37';c.fillRect(0,0,w,h);
@@ -7242,13 +7404,14 @@ function chart(canvas,full){
  c.setLineDash([10,9]);c.lineWidth=2.5;c.strokeStyle='#9de4ff';c.beginPath();c.moveTo(0,forecast);c.lineTo(w,forecast);c.stroke();c.setLineDash([]);
  if(full&&forecast>24)text('ICE  +30s',-299,F.ice(s.time+30)-6,'#abe8ff');
  for(const a of F.pools){c.fillStyle='#358d99';c.beginPath();c.ellipse(X(a.x),Y(a.z),a.r*scale,a.r*.75*scale,0,0,PI*2);c.fill()}
- for(const a of s.loot)if(a.n&&F.inZone(s,a)&&abs(a.x-cx)<w/scale/2&&abs(a.z-cz)<h/scale/2){
+ for(const a of s.loot)if(a.n&&abs(a.x-cx)<w/scale/2&&abs(a.z-cz)<h/scale/2&&F.inZone(s,a)){
    const j=F.goods.indexOf(a.k),x=X(a.x),y=Y(a.z);
    c.fillStyle=ink[j];c.strokeStyle='#072921';c.lineWidth=2;c.textAlign='center';c.font='bold '+(full?12:18)+'px Segoe UI Symbol';
    if(j===1){c.beginPath();const u=full?4:6;c.moveTo(x,y-u*1.7);c.bezierCurveTo(x+u*3,y+u*2,x-u*3,y+u*2,x,y-u*1.7);c.stroke();c.fill()}
    else {let glyph=['●','','▰','⬟','+','♨'][j];c.strokeText(glyph,x,y+4);c.fillText(glyph,x,y+4)}
  }
  for(const q of F.huts){
+   if(!full&&(abs(q.x-cx)>66||abs(q.z-cz)>66))continue;
    const occupied=Object.values(s.stash[q.id]).some(n=>n>0);
    dot(q.x,q.z,full?7:11,occupied?'#ffcf56':'#d4b58b',true);
    dot(q.x,q.z,full?4:6,'#352f28',true);
@@ -7284,7 +7447,7 @@ function chart(canvas,full){
  };
  if(!s.bond)pet(s.horse,1,lang('Horse','घोड़ा'),'#ffdfab');
  if(!s.dog)pet(s.hound,-1,lang('Dog','कुत्ता'),'#a3fad8');
- const m=goal(s);if(m){c.setLineDash([9,6]);c.strokeStyle='#ffd688';c.lineWidth=full?3:2.5;c.beginPath();c.moveTo(X(p.x),Y(p.z));c.lineTo(X(m.x),Y(m.z));c.stroke();c.setLineDash([]);c.beginPath();c.arc(X(m.x),Y(m.z),12,0,2*PI);c.lineWidth=3;c.strokeStyle='#fff6b1';c.stroke()}
+ const m=route;if(m){c.setLineDash([9,6]);c.strokeStyle='#ffd688';c.lineWidth=full?3:2.5;c.beginPath();c.moveTo(X(p.x),Y(p.z));c.lineTo(X(m.x),Y(m.z));c.stroke();c.setLineDash([]);c.beginPath();c.arc(X(m.x),Y(m.z),12,0,2*PI);c.lineWidth=3;c.strokeStyle='#fff6b1';c.stroke()}
  if(!full&&m&&F.d(m,p)>49){
    const a=F.turn(p,m);c.save();c.translate(w/2,h/2);c.rotate(-a);
    c.fillStyle='#ffde8e';c.strokeStyle='#1b262e';c.lineWidth=3;c.beginPath();
@@ -7322,7 +7485,7 @@ function tactic(a){
  const k=a.reload&&a.state!=='Retreat'?'Reload':a.state;
  return (hindi?hindiTactics[k]:tacticNames[k])||k
 }
-function overlay(){
+function overlay(route){
  const s=game,p=F.hero(s),w=innerWidth,h=innerHeight,can=$('markers'),c=can.getContext('2d');
  if(can.width!==w||can.height!==h){can.width=w;can.height=h}
  c.clearRect(0,0,w,h);if(s.phase!=='field')return;
@@ -7357,9 +7520,11 @@ function overlay(){
    c.save();c.translate(w/2,h/2);c.rotate(-angle);c.globalAlpha=(1-age/1.05)*.95;
    c.beginPath();c.arc(0,0,103+age*14,-PI*.56,-PI*.44);c.lineWidth=7;c.strokeStyle='#13171b';c.stroke();c.lineWidth=3;c.strokeStyle='#ffbd67';c.stroke();c.restore()
  }
- const q=goal(s),dist=F.d(p,q);
+ const q=route||goal(s),dist=F.d(p,q);
  for(const tower of F.towers)if(F.inZone(s,tower)&&F.d(tower,p)<23&&p.perch==null&&!p.climb)label(view.project(tower.x,F.height(tower.x,tower.z)+5.42,tower.z),'△ Lookout · E at ladder','#ffce92',12);
- if(dist<75&&(!s.ready||dist>23))label(view.project(q.x,F.height(q.x,q.z)+4.25,q.z),'◆ '+q.name,'#ffe679',14);
+ const marked=s.guardian==='attacking'?33:q.carrier;
+ const hasActorTag=marked!=null&&dist<60&&(marked===33||s.units[marked].seen||dist<=19&&F.visible(p,s.units[marked]));
+ if(dist<75&&!hasActorTag&&(!s.ready||dist>23))label(view.project(q.x,F.height(q.x,q.z)+4.25,q.z),'◆ '+q.name,'#ffe679',14);
  const assist=held('KeyF');
  const focused=aim&&p.gun&&!assist;
  const lock=F.lock(s,yaw,assist?1.02:aim?.17:.30,focused?pitch-.274:null,focused?view.sight(pitch):null);
@@ -7381,9 +7546,9 @@ function overlay(){
      c.strokeStyle='#f8deb988';c.lineWidth=1;c.stroke()
    }
    const scanned=a.team>0&&s.scan>18&&a.seen>0&&range<=50;
-   const labelText=(alerted?'!  ':'')+name+(ally?'':'  '+round(range)+'m')+
+   const labelText=(alerted?'!  ':'')+(a.id===marked?'◆ ':'')+name+(ally?'':'  '+round(range)+'m')+
      (scanned?'  ·  '+tactic(a):a.type==='warden'&&range>12?(hindi?' · 12 मीटर के भीतर आओ':' · Shielded beyond 12 m'):'');
-   label(pos,labelText,alerted?'#ffb379':scanned?'#ecf4f3':F.colors[a.team]||'#ffce92',13,alerted||scanned);
+   label(pos,labelText,alerted?'#ffb379':a.id===marked?'#ffe679':scanned?'#ecf4f3':F.colors[a.team]||'#ffce92',13,alerted||scanned||a.id===marked);
    if(a.hp<a.max){c.fillStyle='#001e22';c.fillRect(pos.x-21,pos.y+4,42,4);c.fillStyle=F.colors[a.team]||'#ff9256';c.fillRect(pos.x-21,pos.y+4,42*a.hp/a.max,4)}
  }
  const markedCases=new Set();
@@ -7446,6 +7611,7 @@ function hud(){
  const set=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
  const html=(id,v)=>{if($(id).data!==v){$(id).innerHTML=v;$(id).data=v}};
  const stage=s.chapter,alive=F.people(s).length,enemy=s.units[33];
+ const route=ride?null:goal(s),item=ride?null:F.context(s);
  set('combatCue',combatCaption(s,p));
  const passes=F.gate(s),timeToGate=passes?format(Math.ceil(max(0,(passes.z+392)*F.trainAt/520-s.time))):'';
  const goalText=stage<4?(s.ready?'Cross '+F.gate(s).name:F.requirement(s)):!s.key?'Find the brass key':!s.claimed?'Open the station':!s.solved.every(Boolean)?'Recover parts · '+s.solved.filter(Boolean).length+'/3':s.parts.includes(2)?'Retrieve stored parts':F.missing(s).length?'Gather '+F.missing(s).join(', '):s.guardian==='attacking'?'Hollow King · '+Math.ceil(enemy.hp)+' HP':s.guardian==='waiting'?'Return to the train':s.engine===3?'Board for Sunhaven':'Install parts · '+s.engine+'/3';
@@ -7454,7 +7620,8 @@ function hud(){
  const guide=hindi?(s.ready?'फाटक खुला है। तीर की ओर जाओ और E दबाओ।':stage===3?'आख़िरी विरोधी टीम को हराकर पूरे 30 टुकड़े लो।':received?'टुकड़ा मिल गया। '+cut+' या कम लोग बचने तक सुरक्षित रहो।':'तीर नज़दीकी विरोधी को दिखाता है। जीतते ही टुकड़े ख़ुद मिलेंगे।'):
   s.ready?'Gate open · follow gold and press E at the arch.':stage===3?'Defeat the last rivals to assemble all 30 pieces.':received?'Piece secured. Survive until '+cut+' or fewer remain.':'Gold tracks a rival. Win the fight to take their pieces automatically.';
  const localGoal=hindi&&stage<4?(s.ready?'पार करो · '+passes.name:stage===3?n+' विरोधी · '+F.pages(s)+'/30 टुकड़े':(received?'टुकड़ा मिला':'एक नया टुकड़ा लो')+' · '+alive+' → '+cut):goalText;
- set('objective',ride?'Sunhaven · '+Math.ceil(F.finish-128-s.ride)+' m':localGoal);
+ const defending=s.guardian==='attacking';
+ set('objective',ride?'Sunhaven · '+Math.ceil(F.finish-128-s.ride)+' m':defending?lang('Hollow King','हॉलो किंग')+' · '+Math.ceil(enemy.hp)+' HP':localGoal);
  const trainGuide=hindi?(!s.key?'सुनहरे तीर की ओर जाओ और E से चाबी लो।':!s.claimed?'स्टेशन पर E दबाओ।':!s.solved.every(Boolean)?'पहरेदार से 12 मीटर के अंदर लड़ो। E से पुर्ज़ा लो।':s.guardian==='attacking'?'पुल की रक्षा करो! '+Math.ceil(s.route)+'% बचा है।':'सामान इकट्ठा करो। इंजन पर E से पुर्ज़े लगाओ।'):s.guardian==='attacking'?'Track integrity '+Math.ceil(s.route)+'% · Defend the bridge!':s.claimed&&!s.solved.every(Boolean)?'Defeat wardens within 12 m. E takes the part.':'Follow the gold arrow. E to interact.';
  set('desc',ride?(hindi?'W से भाप बढ़ाओ। S से तापमान 96% से नीचे रखो।':s.heat>86?'Release steam to cool.':'Keep boiler heat below 96%.'):stage<4?guide:trainGuide);
  const w=F.weather(s);
@@ -7462,7 +7629,7 @@ function hud(){
  $('outlook').dataset.sky=w.kind;
  const claim=s.dispatch;
  if(!ride&&claim&&claim.chapter===stage&&s.time-claim.at<(claim.direct?8:4)){
-   const more=claim.direct&&F.context(s)?.remote;
+   const more=claim.direct&&item?.remote;
    html('dispatch','<b>'+(hindi?'नक्शा  +':'MAP  +')+claim.count+'   ·   '+F.pages(s)+'/30</b><span>'+(hindi?'टुकड़े मिल गए':'Pieces secured')+'</span>'+(more?'<span>'+(hindi?'E  ·  अतिरिक्त सामान':'E  ·  Optional supplies')+'  '+Math.ceil(8-s.time+claim.at)+'s</span>':''))
  }else html('dispatch','');
  html('counts','<b style="color:#8be6bc">Cedar '+F.alive(s,0).length+'</b><span>'+alive+' alive</span><span>Map '+F.pages(s)+'/30</span>');
@@ -7473,16 +7640,17 @@ function hud(){
  $('buttons').hidden=ride||locked();
  if(ride){$('pad').hidden=true;$('buttons').textContent='Show buttons'}
  if(!ride){
-   chart($('mini'),false);
+   chart($('mini'),false,route);
    set('team',(!net.active&&p.id===0?'Cedar':s.nameSet[p.id])+'  ·  '+Math.ceil(p.hp)+' HP     /     G  '+orders[s.order]);
    $('health').style.width=p.hp+'%';$('energy').style.width=s.stamina+'%';
    set('needs','3  Food '+Math.ceil(s.hunger)+'%     ·     4  Water '+Math.ceil(s.thirst)+'%');
    set('friends',F.alive(s,0).filter(a=>a!==p).map(a=>s.nameSet[a.id]+' '+Math.ceil(a.hp)+' HP · '+tactic(a)).join('    /    '));
    html('stocks',stockLine());
-   const m=goal(s),a=F.diff(F.turn(p,m),yaw);
+   const m=route,a=F.diff(F.turn(p,m),yaw);
    $('needle').hidden=F.d(m,p)<.05;set('bearing',ValleyCamera.heading(yaw));set('heading',F.d(m,p)<.05?m.name:m.name+'  ·  '+round(F.d(m,p))+' m   /   Q');
    $('needle').style.transform='rotate('+(-a)+'rad)';
-   const item=F.context(s);set('prompt',panel||!item||item.kind==='train'&&s.guardian==='attacking'?'':'E   '+item.label)
+   set('prompt',panel||!item||item.kind==='train'&&defending?'':'E   '+item.label)
+   if(dialog&&$('benchStocks'))html('benchStocks',stockLine())
  }else{set('prompt','');set('heading','')}
  set('style',ride?'Steam pressure':p.climb?'Climbing':p.perch!=null?'Lookout':p.guard?'Knife guard':p.dash?'Dodging':p.venom?'Poisoned · Drink (4)':s.mounted?'Mounted · J':s.thirst<16?'Dehydrated · Drink (4)':p.running?'Running':s.winded?'Catching breath':s.drink>0?'Energy + '+Math.ceil(s.drink)+'s':p.hidden?'Hidden':p.noise?'Exposed':p.crouch?'Crouched':s.scan>18?(hindi?'स्कैन  ':'Scan  ')+Math.ceil(s.scan-18)+'s':s.scan?(hindi?'रेडियो  ':'Radio  ')+Math.ceil(s.scan)+'s':autoRun?'Run enabled · P':'Shift run  /  P toggle');
  set('weapon',ride?round(s.heat)+'%  ·  '+round(s.speed*3.6)+' km/h':p.reload?'Reloading…':p.gun?'Pistol   '+p.mag+' / '+p.ammo:'Knife');
@@ -7494,7 +7662,7 @@ function hud(){
  if(!$('chapter').hidden)set('chapter',['','','II   ·   Black marsh','III   ·   Last light','IV   ·   The map is whole'][s.chapter]);
  if(promptUntil<visual)set('feed','');
  if(dialog&&$('live'))set('live',format(Math.ceil(remain)));
- overlay()
+ overlay(route)
 }
 
 function onKey(e){
