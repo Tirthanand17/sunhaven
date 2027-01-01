@@ -195,6 +195,33 @@ body:has(#netBanner:not(:empty)) #feed{top:max(25%,calc(var(--p) + 9.8em))}
 @media(max-height:600px){#home:has(#profile:not([hidden])) h1{font-size:min(5vw,7.5vh)}#profile{padding:.7em 1em}#home section p{font-size:1em}#home:has(#profile:not([hidden])) section p{display:none}}
 @media(max-height:410px){#home section{max-height:84vh;overflow:auto}#home footer{bottom:.6vh}#home #changePlayer{top:3em}}
 @media(max-aspect-ratio:1/1){#home #changePlayer{top:var(--p);left:var(--p);right:auto}#home #language{font-size:.8em}#home section{max-height:76vh;overflow:auto}#subtitle{max-width:92%}}
+#outlook{font-variant-numeric:tabular-nums;border-top:1px solid #d9eaf224;margin-top:.52em;padding-top:.42em;font-size:.87em;color:#c1dae2}
+#outlook:empty{display:none}#outlook[data-sky=squall]{color:#f6c88c}
+#panel.map{width:min(94vw,124vh,1370px);font-size:clamp(12px,1.83vh,17px);padding:1.15em 1.55em}
+#panel.map .tag{color:#c7ab82;margin-bottom:1.05em;font-size:.79em}
+.survey{display:grid;grid-template-columns:minmax(0,1fr) minmax(18em,26%);gap:1.55em;align-items:start}
+#panel.map #atlas{width:100%;border:1px solid #415357;border-radius:1px}
+#atlasInfo{font-size:1em}#atlasInfo span{color:#c4e4e9;font-variant-numeric:tabular-nums}
+#panel.map .legend{font-size:.88em;color:#c0d2d6}
+.survey aside{border-left:1px solid #d4e2ed24;padding-left:1.45em;line-height:1.32}
+.survey section{margin:0 0 1em;padding-bottom:1em;border-bottom:1px solid #d4e2ed24}
+.survey section:last-child{padding-bottom:0;border:0;margin:0}
+.survey .small{font-size:.78em;letter-spacing:.16em;color:#cbb58e}
+.survey .outlookTitle{font:1.84em/1.18 Georgia,serif;margin:.12em 0;color:#f5efdc}
+.survey .change{color:#a9dbef;font-variant-numeric:tabular-nums}
+#panel.map .survey p{font-size:.93em;margin:.42em 0 0;color:#c1cdd3}
+.postTitle{margin:.42em 0 .2em;font-size:1.1em;color:#ffedce}
+#panel.map .post strong{font-weight:550;color:#a6d7cd}
+#panel.map .post button{background:#402825;border-color:#a76752;color:#ffe2cd;width:100%;margin-top:.68em;padding:.51em}
+#panel.map .post button:hover{background:#653934}
+#panel.map .trials{display:grid;grid-template-columns:1fr;gap:.27em;margin:.57em 0 0}
+#panel.map .trials button{display:flex;justify-content:space-between;align-items:center;padding:.38em .65em;font-size:.95em;font-weight:500;font-variant-numeric:tabular-nums}
+#panel.map .trials button b{display:inline-block;width:1.45em;text-align:center}
+#panel.map .trials button span+span{font-family:Consolas,monospace;color:#c6d9dc}
+#panel.map .actions{border-top:1px solid #d4e2ed24;padding-top:.8em;margin-top:1em;justify-content:flex-start}
+#panel.map .actions .gold{margin-left:auto}
+@media(max-height:630px){#panel.map{font-size:11px;width:min(94vw,132vh);padding:.85em 1.1em}#panel.map .tag{margin-bottom:.65em}.survey aside{line-height:1.22}.survey section{margin-bottom:.45em;padding-bottom:.45em}.survey .outlookTitle{font-size:1.54em}#panel.map .actions{margin-top:.65em;padding-top:.5em}#panel.map .trials{gap:.17em}#panel.map .trials button{padding:.18em .5em}}
+@media(max-width:730px){.survey{display:block}.survey aside{margin-top:1em;border:0;padding:0}.survey .trials{grid-template-columns:1fr 1fr}#panel.map{width:94vw}#panel.map .actions .gold{margin:0}}
 </style>
 </head>
 <body>
@@ -237,7 +264,7 @@ body:has(#netBanner:not(:empty)) #feed{top:max(25%,calc(var(--p) + 9.8em))}
 <div id="cinema" class="layer" hidden><div id="sceneName"></div><div id="brief"></div><div id="subtitle"></div><div id="skip">Space &nbsp; · &nbsp; Skip</div></div>
 <div id="hud" class="layer" hidden>
 <canvas id="markers"></canvas>
-<div id="dispatch"></div><div id="task" class="plate"><div class="small" id="stage"></div><strong id="objective"></strong><small id="desc"></small><div id="counts"></div></div>
+<div id="dispatch"></div><div id="task" class="plate"><div class="small" id="stage"></div><strong id="objective"></strong><small id="desc"></small><div id="counts"></div><div id="outlook"></div></div>
 <div id="clock" class="plate"><div id="time"></div><span id="front"></span></div>
 <div id="radar"><canvas id="mini" width="340" height="340"></canvas><span>M &nbsp; Valley map</span></div>
 <div id="life" class="plate"><div id="team"></div><div class="bar"><i id="health"></i></div><div class="bar"><i id="energy"></i></div><small id="needs"></small><div id="friends" style="font-size:.81em;color:#b8d9d2;margin-top:.4em"></div><div id="stocks"></div></div>
@@ -1678,6 +1705,20 @@ const Frost=(()=>{
  }
  function rng(n){return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}
  function random(s){s.rand=(Math.imul(s.rand,1664525)+1013904223)>>>0;return s.rand/4294967296}
+ // Weather is a function of the expedition clock. Rendering another frame,
+ // pausing or reopening a save cannot consume combat randomness.
+ function weather(s){
+   const period=78+(s.seed%13),i=floor(s.time/period),t=s.time-i*period;
+   const roll=(Math.imul((s.seed^Math.imul(i+1,2654435761))>>>0,2246822519)>>>0);
+   const start=period-24-((roll>>>16)%13);
+   const front=((i+(s.seed>>>3))%2)?'squall':'fog',active=t>=start;
+   const strength=active?smooth(start,start+6,t)*smooth(0,5,period-t):0;
+   return {kind:active?front:'clear',next:active?'clear':front,seconds:Math.ceil((active?period:start)-t),
+           fog:front==='fog'?strength:0,squall:front==='squall'?strength:0}
+ }
+ function shelter(s,p=hero(s)){
+   return !!house(p)||towers.some(q=>abs(q.x-p.x)<1.6&&abs(q.z-p.z)<1.6&&!p.climb)
+ }
  const around=(a,rad,t)=>({x:a.x+rad*sin(t),z:a.z+rad*cos(t)});
  const house=p=>huts.find(h=>abs(p.x-h.x)<4.9&&abs(p.z-h.z)<4.2);
  // Enter through either porch. Straight sight tests and pathfinding use these exact walls.
@@ -1836,7 +1877,43 @@ const Frost=(()=>{
    }
    for(let j=0;j<4;j++)drop(safe(around(origin,6+j*7,j*.97-.66)),['water','food','ammo','coat'][j],j===2?16:2);
    for(const [x,z,k] of [[-12,130,'ammo'],[39,95,'wood'],[-25,64,'food'],[74,115,'coal'],[-96,55,'coat'],[-88,116,'water']])drop(safe({x,z}),k,k==='ammo'?24:2);
+   arrangePosts(s);
    return s
+ }
+ // Reassign existing items and roaming wildlife. Neither the number of
+ // pickup slots nor the network's actor IDs depend on the chosen route.
+ function arrangePosts(s){
+   const roll=rng(s.seed^0x95b8e3b1),pick=items=>items[floor(roll()*items.length)];
+   roll();roll();
+   s.posts=[];
+   const locations=[[17,18,24,28],[2,3],[0,1,2,3],[8,9,10,11,12,13]];
+   const pairs=[['coat','water'],['food','ammo'],['wood','coal'],['water','food']];
+   for(let i=0;i<4;i++){
+     const tower=i===1,id=pick(locations[i]),post=tower?towers[id]:huts[id];
+     const choice=i===0?pick([0,1]):i===3?pick([2,3]):pick([0,1,2,3]);
+     let slots=[id*2,id*2+1];
+     if(tower){
+       // Black Marsh has no houses. Move two loose pickups to the lookout.
+       slots=s.loot.map((q,j)=>j).filter(j=>j>=huts.length*2&&s.loot[j].z>gates[0].z&&s.loot[j].z<gates[1].z).slice(0,2);
+       if(slots.length<2)slots=[huts.length*2,huts.length*2+1];
+     }
+     slots.forEach((idx,k)=>{
+       const item=s.loot[idx],kind=pairs[choice][k];
+       if(tower)Object.assign(item,safe({x:post.x+(k?2.7:-2.7),z:post.z}));
+       item.k=kind;item.n=kind==='ammo'?16:kind==='coat'?1:kind==='coal'?3:2
+     });
+     const beast=s.units[34+i*9+pick([1,2,3,4,6])];
+     // Never drop a new ambush on the sports field or by an exit.
+     const side=roll()<.5?1:-1;
+     for(let j=0;j<8;j++){
+       const q=safe(around(post,10+j*.6,side*PI*.5+j*2.4));
+       if(q.z<=(gates[i-1]?.z??-355)+3||q.z>=(gates[i]?.z??185)-3||house(q)||
+          channel(q.x,q.z)<3||gates.some(g=>d(g,q)<16)||d(station,q)<25||
+          s.units.slice(0,30).some(a=>d(a,q)<26))continue;
+       Object.assign(beast,q,{home:q,watch:i+1});break
+     }
+     s.posts.push({x:post.x,z:post.z,id,tower,slots,guard:beast.watch?beast.id:null})
+   }
  }
  const hero=s=>s.units[s.player],alive=(s,t)=>s.units.filter(a=>a.team===t&&a.hp>0);
  const rivals=s=>s.units.slice(3,30).filter(a=>a.hp>0);
@@ -1845,6 +1922,25 @@ const Frost=(()=>{
  const floorZ=s=>gates[s.chapter-2]?.z+1||-355;
  const limitZ=s=>gate(s)?.z||185;
  const inZone=(s,q)=>q.z>=max(floorZ(s),s.front+2)&&q.z<=limitZ(s);
+ function reachable(s,q){
+   if(!inZone(s,q))return false;
+   const dist=d(hero(s),q),pace=s.mounted?10:s.thirst<16?2.6:3.7;
+   const arrive=s.time+dist/pace+3;
+   if(ice(arrive)+1>=q.z)return false;
+   const exit=gate(s)||station;
+   return ice(arrive+d(q,exit)/pace+2)<exit.z
+ }
+ function supplyPost(s){
+   const post=s.posts?.[s.chapter-1];
+   if(!post||!inZone(s,post))return null;
+   const items=post.slots.map(i=>s.loot[i]).filter(q=>q?.n&&inZone(s,q)&&d(q,post)<6);
+   if(!items.length)return null;
+   const guard=post.guard!=null?s.units[post.guard]:null;
+   return {...post,items,guard:guard?.hp&&!guard.waiting&&d(guard,post)<26?guard:null}
+ }
+ function resource(s,kind){
+   return nearest(hero(s),s.loot.filter(q=>q.n&&q.k===kind&&room(s,q.k)&&reachable(s,q)))
+ }
  const people=s=>s.units.slice(0,30).filter(a=>a.hp);
  const pages=(s,team=0)=>alive(s,team).reduce((n,a)=>n+a.pages,0);
  const nearest=(p,items)=>items.reduce((a,b)=>!a||d(p,b)<d(p,a)?b:a,null);
@@ -1874,13 +1970,19 @@ const Frost=(()=>{
    const locker=huts.find((h,i)=>parts.some(k=>s.stash[i][k]>0));
    if(locker)return {...locker,name:'Locker '+(locker.id+1)};
    const needNow=missing(s);
-   const loot=nearest(p,s.loot.filter(q=>q.n&&needNow.includes(q.k)&&inZone(s,q)));
+   const loot=nearest(p,s.loot.filter(q=>q.n&&needNow.includes(q.k)&&reachable(s,q)));
    if(loot)return {...loot,name:'Find '+loot.k};
    return station
  }
  function route(s){
    if(s.guardian==='attacking')return {...s.units[33],name:'Hollow King'};
    if(s.ready||!s.waypoint||!inZone(s,s.waypoint))return destination(s);
+   const v=s.waypoint;
+   if(v.post||v.supply){
+     const live=v.post?supplyPost(s)?.items.some(q=>room(s,q.k)):
+       s.loot.some(q=>q.n&&q.k===v.supply&&q.x===v.x&&q.z===v.z&&room(s,q.k));
+     if(!live||!reachable(s,v))return destination(s)
+   }
    return s.waypoint
  }
  function progress(s){
@@ -2101,7 +2203,8 @@ const Frost=(()=>{
      if(a.gun){a.mag--;a.noise=3.3;a.hidden=false;a.report={x:a.x,z:a.z,when:s.time}}
    const dist=b?d(a,b):Infinity;
    const accuracy=me||beast||!a.gun?1:a.team===0?.5:.43;
-   const hit=b&&(a.gun||abs(a.y-b.y)<2.1)&&dist<=range&&(b.type!=='warden'||dist<=12)&&visible(a,b)&&random(s)<accuracy;
+   const hit=b&&(a.gun||abs(a.y-b.y)<2.1)&&dist<=range&&(b.type!=='warden'||dist<=12)&&
+     (me||!a.gun||dist<=38-19*weather(s).fog)&&visible(a,b)&&random(s)<accuracy;
    const p={x:a.x,z:a.z,y:a.y,lift:(a.crouch?1.14:1.46)+(me&&s.mounted?.78:0),id:a.id};
    const q=hit?{x:b.x,z:b.z,y:b.y,lift:center(b)}:around(a,a.gun?38:2.4,a.angle+(b?.13:0));
    if(!hit&&ray&&a.gun){
@@ -2181,6 +2284,7 @@ const Frost=(()=>{
  }
  function listen(s,a){
    let nearest=null,cost=Infinity;
+   const masking=1-.48*weather(s).squall;
    for(let i=0;i<30;i++){
      const q=s.units[i];
      if(q.team===a.team||q.waiting||q.hp<=0)continue;
@@ -2189,7 +2293,7 @@ const Frost=(()=>{
      const p=shot||(!q.hidden&&q.running&&q.moving?q:null);
      if(!p||!inZone(s,p))continue;
      const dist=d(a,p);
-     if(dist>=(shot?(q.team===0?56:34):14)||dist>=cost)continue;
+     if(dist>=(shot?(q.team===0?56:34):14)*masking||dist>=cost)continue;
      if(q.team===0&&s.time<s.rallyUntil&&dist>22)continue;
      if(shot&&a.heard?.id===q.id&&a.heard.when===p.when)continue;
      nearest={x:p.x,z:p.z,id:q.id,kind:shot?'Gunshot':'Steps',until:s.time+(shot?4.6:1.6),when:p.when};cost=dist
@@ -2352,12 +2456,15 @@ const Frost=(()=>{
    const me=hero(s),beast=a.team<0,friend=a.team===0,guard=a.type==='warden',last=a.target;
    if(a.type==='boss'){a.go=station;a.target=-1;return}
    const reach=beast?(guard?19:a.type==='flower'?17:a.type==='tree'&&s.chapter>=3?24:15):friend?33:38;
+   const sightRange=beast?Infinity:38-19*weather(s).fog;
    let b=null,cost=Infinity;
    for(const v of s.units){
      if(beast&&v.team<0)break;
      if(abs(a.x-v.x)>reach+10||abs(a.z-v.z)>reach+10)continue;
      if(v.hp<=0||!hostile(a,v))continue;
      let dist=d(a,v);
+     if(dist>sightRange)continue;
+     if(a.watch&&v.crouch&&!v.noise&&!a.alert&&dist>5.5)continue;
      if(v.team===0&&a.team>0&&s.time<s.rallyUntil&&!a.alert&&a.target!==v.id&&dist>22)continue;
      if(dist>reach&&(a.target!==v.id||a.alert<=0||dist>reach+9))continue;
      if(beast&&d(v,a.home)>(guard?28:24))continue;
@@ -2770,7 +2877,11 @@ const Frost=(()=>{
    if(a.y<.94&&hit(a.x,a.z,.37)?.low)a.y=.95;
    a.running=a.moving&&traveled>dt*5.7&&!a.dash&&!input.aim;
    if(a.guard){a.aim=.08;a.angle=yaw}
-   s.stamina=clamp(s.stamina+dt*(a.guard?-4:a.dash?0:boost&&a.moving&&!s.mounted?-5:9),0,100);
+   // A coat or shelter prevents the extra exertion. A squall never drains
+   // health or stops a survivor from walking to safety.
+   const gust=weather(s).squall;
+   const exposed=gust&&!s.stock.coat&&!s.mounted&&!shelter(s,a)?gust:0;
+   s.stamina=clamp(s.stamina+dt*(a.guard?-4:a.dash?0:boost&&a.moving&&!s.mounted?-5-3*exposed:9-4*exposed),0,100);
    if(!s.stamina)s.winded=true;
    if(s.stamina>21)s.winded=false
  }
@@ -2863,7 +2974,7 @@ const Frost=(()=>{
      delete s.puzzles;s.front=ice(s.time);return s
    }catch{return null}
  }
- return {pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour,waypointCleared}
+ return {weather,shelter,reachable,supplyPost,resource,pilot,crewStart,crewDrop,equip,people,pages,nearest,route,towers,capacity,room,gates,gate,eligible,requirement,inZone,duration,trainAt,missing,destination,pools,newGame,advance,step,hero,alive,rivals,ice,station,finish,sites,huts,blocks,bushes,rocks,trees,goods,need,parts,colors,names,orders,house,hit,visible,lock,center,lensInput,turn,diff,context,interact,use,stash,install,depart,reload,save,load,d,around,rng,clamp,height,river,stream,channel,road,sight,conceal,safe,detour,waypointCleared}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Frost;
 
@@ -3095,7 +3206,8 @@ function highFir(T,seed){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g
 }
 function valleyCloud(s){
- return .5+.31*Math.sin(s.time*.053+(s.seed%31))+.19*Math.cos(s.time*.09+(s.seed%19))
+ const w=Frost.weather(s);
+ return Frost.clamp(.37+.19*Math.sin(s.time*.053+(s.seed%31))+.10*Math.cos(s.time*.09+(s.seed%19))+.54*w.squall+.31*w.fog,0,1)
 }
 function frostAir(T,K,F,scene,cam){
  const {sin,cos,min,max}=Math,r=F.rng(335),root=K.group(scene);
@@ -3104,10 +3216,10 @@ function frostAir(T,K,F,scene,cam){
     data.push(r()*2-1,r(),r()*2-1);params.push(r(),r(),r(),i%5)
  }
  flakes.setAttribute('position',new T.Float32BufferAttribute(data,3));flakes.setAttribute('life',new T.Float32BufferAttribute(params,4));
- const t={value:0},chill={value:0},rain={value:0};
- const mat=new T.ShaderMaterial({uniforms:{time:t,cold:chill,rain},transparent:true,depthWrite:false,
+ const t={value:0},chill={value:0},rain={value:0},gusts={value:0},drift={value:0};
+ const mat=new T.ShaderMaterial({uniforms:{time:t,cold:chill,rain,gusts,drift},transparent:true,depthWrite:false,
  vertexShader:`
-   uniform float time,cold,rain;
+   uniform float time,cold,rain,gusts,drift;
    attribute vec4 life;
    varying vec4 shape;
    void main(){
@@ -3117,7 +3229,7 @@ function frostAir(T,K,F,scene,cam){
      float wet=smoothstep(.001,.47,rain)*step(2.5,layer);
      sleet=max(sleet,wet);gust*=1.-wet;
      float f=fract(position.y-time*(.049+.078*life.x+sleet*.32-motes*.046+wet*.44));
-     float wind=time*(1.31+life.x+gust*6.)+1.33*sin(time*.47+life.z*26.);
+     float wind=time*(1.31+life.x+gust*6.)+1.33*sin(time*.47+life.z*26.)+drift*(.76+life.x*.4);
      vec3 p=vec3(mod(position.x*27.+wind+27.,54.)-27.,f*17.-4.,position.z*28.+sin(1.7*time+life.x*37.));
      p.y=mix(p.y,f*.84-.9,gust);
      vec4 view=modelViewMatrix*vec4(p,1.);
@@ -3126,7 +3238,7 @@ function frostAir(T,K,F,scene,cam){
      float alpha=cold*(.42+life.x*.37)*smoothstep(0.,.13,f)*smoothstep(0.,.14,1.-f)*smoothstep(.6,2.,-view.z);
      alpha*=mix(1.,smoothstep(.6,.96,cold),sleet);
      alpha+=rain*.36*wet*smoothstep(.12,.35,f)*smoothstep(.82,3.,-view.z);
-     shape=vec4(alpha,time*(.21+life.z)+life.y*15.,gust,sleet);
+     shape=vec4(alpha*(1.+gusts*.24),time*(.21+life.z)+life.y*15.,gust,sleet);
    }`,
  fragmentShader:`
    varying vec4 shape;
@@ -3163,23 +3275,26 @@ function frostAir(T,K,F,scene,cam){
     if(!root.visible)return;
     const runner=F.hero(s);
     t.value=tick;chill.value=F.clamp(max((-p.z-95)/170,1-(p.z-s.front)/128),0,1);
-    const cloud=valleyCloud(s);
-    rain.value=F.clamp((cloud-.66)*3,0,1)*(1-chill.value);
-    chill.value*=.68+.32*cloud;
-    root.visible=(chill.value+rain.value>.02||last!==-1)&&!F.house(runner);
+    const cloud=valleyCloud(s),front=F.weather(s);
+    gusts.value=front.squall;
+    drift.value+=F.clamp(s.time-lastTime,0,.12)*front.squall*7.5;
+    if(id!==runner.id||lastTime>s.time){id=runner.id;footprints.count=0;index=0;last=-1;drift.value=0}
+    lastTime=s.time;
+    rain.value=front.squall*(1-chill.value);
+    chill.value=max(chill.value*(.68+.32*cloud),.56*front.squall);
+    root.visible=(chill.value+rain.value+front.fog>.02||last!==-1)&&!F.house(runner);
     if(!root.visible)return;
     points.position.set(p.x,p.y,p.z);
     mist.forEach((o,i)=>{
       const x=p.x+29*sin(5.4*i+tick*.019),z=p.z+21*cos(1.66*i+tick*.013);
-      o.position.set(x,max(.48,F.height(x,z))+.64,z);o.scale.set(18+6*sin(i),2.9,1);
-      o.material.opacity=(.17+.07*sin(tick*.39+i))*(chill.value+rain.value*.55)
+      o.position.set(x,max(.48,F.height(x,z))+.64+.55*front.fog,z);o.scale.set(18+6*sin(i)+8*front.fog,2.9+front.fog*3.8,1);
+      o.material.opacity=(.17+.07*sin(tick*.39+i))*(chill.value+rain.value*.55+front.fog*1.12)
     });
     breath.forEach((o,i)=>{
       const f=(tick*.59+i*.028)%1;
       o.position.set(p.x+.28*sin(runner.angle)+f*.22,p.y+.116+f*.52,p.z+.28*cos(runner.angle)+f*.18);
       o.material.opacity=(1-f)*.125*chill.value;o.scale.setScalar(.19+f*.72)
     });
-    if(id!==runner.id||lastTime>s.time){id=runner.id;footprints.count=0;index=0;last=-1}lastTime=s.time;
     if(runner.step-last>.77&&runner.moving&&!runner.y&&!s.mounted&&(runner.z< -193||runner.z-s.front<28)){
        last=runner.step;
        const a=runner.angle,l=index%2?.128:-.128,x=runner.x+l*cos(a),z=runner.z-l*sin(a),y=F.height(x,z);
@@ -5071,6 +5186,34 @@ function jungleWorld(T,K,F,scene,cam){
    box(g,0xffda7d,0,.43,.36,.19,.27,.09,'lamp');bake(roof);bake(g);
    cabins.push({hut,g,roof})
  }
+ // The red pennant shares the map symbol and appears only at the active post.
+ // One reusable strip of weathered cloth, stitched along its fixed edge.
+ const signal=group(scene),fabric=new T.PlaneGeometry(1.76,.97,16,6);
+ cyl(signal,0x685445,0,0,0,.044,2.35,'y','wood',.73,9);
+ orb(signal,0xc79447,0,1.19,0,.084,.092,.084,'brass');
+ const signalMap=K.canvasMap(256,128,c=>{
+   const pick=K.rng(95);c.fillStyle='#c63d23';c.fillRect(0,0,256,128);
+   c.fillStyle='#f1c992';c.fillRect(2,0,10,128);c.fillRect(22,0,3,128);
+   c.beginPath();c.moveTo(48,20);c.lineTo(85,64);c.lineTo(48,108);c.lineTo(60,64);c.fill();
+   for(let i=0;i<5400;i++){
+     c.fillStyle=pick()>.4?'#2d130e23':'#ffd7a639';c.fillRect(pick()*256,pick()*128,pick()*6,1)
+   }
+ });
+ const cloth=mesh(signal,fabric,new T.MeshStandardMaterial({map:signalMap,side:T.DoubleSide,roughness:1,emissive:0x300900}));
+ cloth.frustumCulled=false;
+ function flySignal(s,t,focus){
+   const q=F.supplyPost(s);
+   signal.visible=!!q&&F.d(q,focus)<125&&s.phase==='field';
+   if(!signal.visible)return;
+   signal.position.set(q.x+(q.tower?1.32:-1.1),h(q.x,q.z)+(q.tower?5.46:5.64),q.z+(q.tower?1.36:-3.91));
+   const wind=F.weather(s).squall,pos=fabric.attributes.position;
+   for(let j=0;j<=6;j++)for(let i=0;i<=16;i++){
+     const u=i/16,v=.5-j/6,angle=t*4.6-u*7+.31*v;
+     pos.setXYZ(j*17+i,u*(1.66+.12*wind),.51+v*(1-u*.978)-u*(.22-.15*wind)+u*.078*sin(angle),
+       (.14+.075*wind)*sin(angle)*u+.044*u*sin(t*6.4-u*13))
+   }
+   pos.needsUpdate=true;fabric.computeVertexNormals()
+ }
  for(let i=0;i<3;i++){
    const {x,z}=F.sites[i],g=group(scene,x,h(x,z),z);
    for(const k of [-1,1]){
@@ -5240,7 +5383,8 @@ function jungleWorld(T,K,F,scene,cam){
     wake.value.set(runner.x,runner.z,!intro&&runner.moving&&h(runner.x,runner.z)<.55&&!runner.y?1:0);
     storm.value=intro?.85:F.clamp(max((-focus.z-10)/230,1-(focus.z-s.front)/132,.28+.67*valleyCloud(s)),.34,.99);clock.value=t;high.update(t,rich,false);clouds.value=rich;
     skybox.position.copy(cam.position);skybox.position.y=0;
-    if(intro){for(const c of cases)c.root.visible=false;return;}
+    if(intro){signal.visible=false;for(const c of cases)c.root.visible=false;return;}
+    flySignal(s,t,focus);
     for(const fn of falls)fn();
     const front=intro&&s.time===0?-404:s.front;
     shoulder.value.set(focus.x,focus.y,focus.z);ice.value=front;
@@ -5622,11 +5766,12 @@ function frostView(canvas){
    for(const m of land.mountains)m.visible=land.skybox.visible;
    sun.position.set(focus.x-17.8,focus.y+16,focus.z+41.5);sun.target.position.set(focus.x,focus.y,focus.z);
    const cold=intro?(mode==='outro'?0:mode==='menu'?.34:u>15?1:.04):max(F.clamp((-focus.z-40)/201,0,1),F.clamp(1-(focus.z-s.front)/111,0,1));
-   const cloud=intro?0:valleyCloud(s);
+   const cloud=intro?0:valleyCloud(s),weather=intro||ride?{squall:0,fog:0}:F.weather(s);
    sun.color.setHex(0xffd097).lerp(new T.Color(0xffe1c6),cold*.64+cloud*.29);
    sun.intensity=2.87-cold*.39-cloud*.58;
    scene.fog.color.setHex(0xb3b5a8).lerp(new T.Color(0x8097ad),cold);
-   scene.fog.density=(rich?.0092:.014)+cloud*.0022+(intro?0:.004*F.clamp(1-(focus.z-s.front)/48,0,1));
+   scene.fog.color.lerp(new T.Color(0x98aebb),.83*weather.fog+.32*weather.squall);
+   scene.fog.density=(rich?.0092:.014)+cloud*.0022+(intro?0:.004*F.clamp(1-(focus.z-s.front)/48,0,1))+.021*weather.fog+.005*weather.squall;
    R.toneMappingExposure=intro&&mode==='intro'&&u>=10&&u<21?.71:.86;
    land.update(s,t,focus,rich,intro);paw.count=0;
    if(!intro)for(const b of s.units){
@@ -6136,7 +6281,7 @@ function receive(m){
     }
     if(dialog&&(game.phase!=='field'||observer()))hide();
     if(game.phase==='ended'){panel='';dialog=null;clearInput();panels()}
-    feedback();banner();return
+    feedback();banner();if(panel==='map')refreshGuestMap(game);return
  }
  if(m.op==='open'&&['stash','train'].includes(m.kind)&&Number.isInteger(m.i)&&m.i>=0&&m.i<(m.kind==='train'?1:F.huts.length))show(m.kind,{kind:m.kind,i:m.i});
  if(m.op==='refresh'&&dialog){
@@ -6414,6 +6559,61 @@ function clearInput(){
 function hide(){clearInput();dialog=null;panel='';panels();last=performance.now();capture()}
 const btn=(key,label,primary=false,disabled=false)=>'<button data-do="'+key+'" '+(primary?'class="gold" ':'')+(disabled?'disabled':'')+'>'+label+'</button>';
 const row=(a,b)=>'<div class="row"><span>'+a+'</span>'+b+'</div>';
+const lang=(en,hi)=>hindi?hi:en;
+const skyName=k=>({clear:lang('Clear spell','साफ़ मौसम'),fog:lang('Valley fog','घाटी में धुंध'),squall:lang('Snow squall','बर्फ़ीली आँधी')})[k];
+const itemName=k=>lang(['Food','Water','Wood','Coal','Ammo','Coat'],['भोजन','पानी','लकड़ी','कोयला','कारतूस','कोट'])[F.goods.indexOf(k)];
+const postName=q=>q.tower?lang('Supply lookout','सामान की चौकी'):lang('Supply cabin','सामान की झोपड़ी');
+function forecastText(s,w){
+ const cover=F.shelter(s);
+ if(w.kind==='fog')return lang('Fog shortens bot sight. Cross open ground now.','धुंध में बॉट कम दूर देख पाते हैं। अब खुला मैदान पार करो।');
+ if(w.kind==='squall')return cover?lang('Sheltered. Catch your breath.','आड़ में हो। दम भर लो।'):
+   s.stock.coat||s.mounted?lang('Protected from the wind. Noise carries less.','हवा से बचाव है। आवाज़ कम दूर जाती है।'):
+   lang('Wind masks noise. Sprinting costs more without a coat.','हवा शोर दबाती है। बिना कोट दौड़ने पर ज़्यादा दम लगता है।');
+ return w.next==='fog'?lang('Fog soon. Wait for cover or move while you can see.','जल्द धुंध छाएगी। आड़ का इंतज़ार करो या अभी निकलो।'):
+   lang('A squall is coming. A coat, cabin or lookout offers shelter.','आँधी आने वाली है। कोट, झोपड़ी या चौकी बचाव देंगे।')
+}
+function survey(s){
+ const p=F.hero(s),w=F.weather(s),post=F.supplyPost(s),locked=s.ready||s.guardian==='attacking'||s.phase!=='field';
+ const distance=q=>Math.ceil(F.d(p,q))+' m';
+ const hint=post&&post.guard?lang('Watch for movement. Crouch to approach.','आहट पर ध्यान दो। झुककर आगे बढ़ो।'):
+    lang('Check the area before going in.','अंदर जाने से पहले आसपास देखो।');
+ const weather='<section class="outlook"><div class="small">'+lang('Forecast','मौसम')+'</div><div class="outlookTitle">'+skyName(w.kind)+'</div><div class="change">'+skyName(w.next)+' · '+format(w.seconds)+'</div><p>'+forecastText(s,w)+'</p></section>';
+ const unavailable=!post||!F.reachable(s,post)||!post.items.some(q=>F.room(s,q.k));
+ const cargo=post?post.items.map(q=>itemName(q.k)+' ×'+q.n).join('  ·  '):'';
+ const why=locked?lang('Follow the main objective','मुख्य लक्ष्य की ओर जाओ'):!post?lang('No active supply post','कोई सक्रिय चौकी नहीं'):!F.reachable(s,post)?lang('Too close to the ice','बर्फ़ पास आ गई है'):lang('No bag space','बैग भरा है');
+ const stop='<section class="post"><div class="small">'+lang('Optional stop','वैकल्पिक पड़ाव')+'</div>'+
+   (post?'<div class="postTitle">'+postName(post)+' · '+distance(post)+'</div><strong>'+cargo+'</strong>':'')+
+   '<p>'+(locked||unavailable?why:hint)+'</p>'+btn('post',lang('Track red flag','लाल झंडा चुनो'),false,locked||unavailable)+'</section>';
+ const picks=F.goods.map((k,i)=>{
+   const q=nearby(k),amount=k==='ammo'?p.ammo+lang(' spare',' शेष'):s.stock[k]+'/'+F.need[k];
+   return btn('seek'+i,'<span><b style="color:'+ink[i]+'">'+['●','◊','▰','⬟','+','♨'][i]+'</b> '+itemName(k)+'</span><span>'+amount+'　'+(q?distance(q):'—')+'</span>',false,locked||!q)
+ });
+ const next=goal(s);
+ return '<div class="survey"><div><div id="atlasInfo"><b>↳ '+next.name+' · '+distance(next)+'</b><span>'+lang('Station freezes in ','स्टेशन जमेगा ')+format(max(0,Math.ceil(F.trainAt-s.time)))+'</span></div><canvas id="atlas" width="870" height="680"></canvas><div class="legend">'+
+ lang('◆ Part　╫ Gate　△ Lookout　★ Pet　·　Blue dashes show ice in 30 s','◆ पुर्ज़ा　╫ फाटक　△ चौकी　★ साथी　·　नीली रेखा 30 सेकंड बाद की बर्फ़ दिखाती है')+'</div></div>'+
+ '<aside>'+weather+stop+'<section><div class="small">'+lang('Supplies  /  packed · required','सामान  /  पास · ज़रूरी')+'</div><div class="trials">'+picks.join('')+'</div></section></aside></div>'
+}
+// A guest's map does not stop the clock. Refresh the information in place
+// so a teammate taking supplies doesn't leave an obsolete route on screen.
+function refreshGuestMap(s){
+ const atlas=$('atlas');
+ if(panel!=='map'||!atlas||atlas.dataset.second===String(Math.floor(s.time)))return;
+ atlas.dataset.second=String(Math.floor(s.time));
+ chart(atlas,true);
+ const template=document.createElement('template');
+ template.innerHTML=survey(s);
+ const live=$('panel'),source=template.content;
+ for(const sel of ['#atlasInfo','.outlook','.post']){
+   const from=source.querySelector(sel),to=live.querySelector(sel);
+   if(from.innerHTML!==to.innerHTML)to.innerHTML=from.innerHTML
+ }
+ for(const b of source.querySelectorAll('.trials button')){
+   const target=live.querySelector('[data-do="'+b.dataset.do+'"]');
+   target.disabled=b.disabled;
+   if(target.textContent!==b.textContent)target.innerHTML=b.innerHTML
+ }
+ live.querySelector('[data-do=supply]').disabled=s.ready||s.guardian==='attacking'||!F.missing(s).some(nearby)
+}
 const sockets=[1,0,2],orders=F.orders;
 const stockLine=()=>'<span>Bag '+Object.values(game.stock).reduce((x,y)=>x+y,0)+'/20</span>'+Object.keys(F.need).map(k=>'<span style="color:'+(game.stock[k]>=F.need[k]?'#8cf6ca':'#ffdda3')+'">'+k+' <b>'+game.stock[k]+'/'+F.capacity[k]+'</b></span>').join('');
 function show(name,obj=null){
@@ -6446,6 +6646,8 @@ function show(name,obj=null){
     row(hindi?'जंगल के संकेत':'Forest sounds',hindi?'चाप आवाज़ की दिशा दिखाता है। सुनहरा चाप खतरा है।':'The arc points toward the sound. Amber warns of danger. A rattling window can be empty.')+
     row(hindi?'रूटवॉकर':'Rootwalker',hindi?'उसकी ओर देखो और पीछे हटो। पास आने पर वह हमला कर सकता है।':'Face it to stop its approach. Back away before it can reach you.')+
     row(hindi?'हमले से बचो':'Evade an attack',hindi?'फूल खिले या मकड़ी झुके तो बगल हटो। 4 से पानी पियो।':'Sidestep as the bloom opens or the spider crouches. N dodges on foot. Press 4 for water after poison.')+
+    row(lang('M · Red flag','M · लाल झंडा'),lang('Optional supplies at a cabin or lookout. Crouch to slip past a quiet guard. Pick up each item with E.','झोपड़ी या चौकी में अतिरिक्त सामान है। पहरेदार से बचने के लिए झुको। E से सामान उठाओ।'))+
+    row(lang('Weather','मौसम'),lang('Fog shortens bot sight. Squalls mask noise but cost sprint stamina. Use a coat, horse, cabin or the space below a lookout.','धुंध में बॉट कम दूर देख पाते हैं। आँधी में आवाज़ दबती है पर दौड़ने से जल्दी थकते हो। कोट, घोड़ा या आड़ काम आती है।'))+
     row('Gather · stash · repair','E near an item, water, locker or engine')+
     row('Eat and heal · drink','3 &nbsp; / &nbsp; 4')+
     row('G · Crew orders','Follow, hold, hunt, gather')+
@@ -6455,11 +6657,9 @@ function show(name,obj=null){
     '<p>Reserve 3 food, 3 water, 4 wood, 5 coal and a coat. Three parts have separate slots. Stop the Hollow King before the bridge falls. W adds steam, S cools the engine. If you fall, control passes to a teammate.</p>';
    actions=btn('close',mode==='menu'?'Back':'Return',true)+options
  }else if(name==='map'){
-   label=net.guest?'Clock running  /  Click to mark a route':'Paused  /  Click the map to mark a route';
-   const next=goal(s);
-   const picks=F.goods.map((k,i)=>{const q=nearby(k);return btn('seek'+i,['● Fruit','◊ Water','▰ Wood','⬟ Coal','+ Ammo','♨ Coat'][i]+(q?' · '+Math.ceil(F.d(p,q))+'m':''),false,!q||s.ready||s.guardian==='attacking')});
-   html='<div id="atlasInfo"><b>↳ '+next.name+' · '+Math.ceil(F.d(p,next))+' m</b><span>Ice at station in '+format(max(0,Math.ceil(F.trainAt-s.time)))+'</span></div><canvas id="atlas" width="870" height="680"></canvas><div class="legend">◆ Part　╫ Gate　△ Lookout　★ Pet　·　Blue dashes show ice in 30 s</div><div class="trials">'+picks.join('')+'</div>';
-   actions=btn('route','Next objective')+btn('supply','Nearest shortage')+btn('close','Return · M',true)
+   label=net.guest?lang('Clock running  /  Select a route','समय चल रहा है  /  रास्ता चुनो'):lang('Paused  /  Click the map to mark a route','खेल रुका है  /  नक्शे पर रास्ता चुनो');
+   html=survey(s);
+   actions=btn('route',lang('Next objective','अगला लक्ष्य'))+btn('supply',lang('Nearest shortage','ज़रूरी सामान'),false,s.ready||s.guardian==='attacking'||!F.missing(s).some(nearby))+btn('close',lang('Return · M','वापस · M'),true)
  }else if(name==='end'){
    label=s.win?'Cedar  /  Escaped':'Expedition over';title=s.win?'Welcome to Sunhaven':'The last train is lost';
    html='<p>'+s.reason+'</p>'+row('Time in the valley',format(s.time))+row('Rivals defeated by Cedar',s.kills+' / 27')+
@@ -6487,6 +6687,8 @@ function show(name,obj=null){
     chart($('atlas'),true);
     $('atlas').onclick=e=>{
       const r=e.target.getBoundingClientRect(),x=((e.clientX-r.left)/r.width-.5)*764,z=((e.clientY-r.top)/r.height-.5)*597-80;
+      const post=F.supplyPost(s);
+      if(post&&F.d(post,{x,z})<13){markPost(post);return}
       const goal=F.nearest({x,z},[...(F.gate(s)?[F.gate(s)]:[]),...(!s.dog?[s.hound]:[]),...(!s.bond?[s.horse]:[]),...(s.chapter===4?[F.station,...(s.key?[]:[s.keyPoint])]:[]),...(s.claimed?F.sites:[]),...F.huts,...s.loot.filter(q=>q.n&&F.inZone(s,q))].filter(q=>F.d(q,{x,z})<12));
       mark(goal||{x:F.clamp(x,-353,353),z:F.clamp(z,-354,184)})
     }
@@ -6495,14 +6697,19 @@ function show(name,obj=null){
  if(dialog)$('live').textContent=format(Math.ceil(F.duration-s.time))
 }
 function nearby(kind){
-  const p=F.hero(game);
-  return F.nearest(p,game.loot.filter(q=>q.n&&q.k===kind&&F.inZone(game,q)&&q.z>F.ice(game.time+4+F.d(q,p)/3)))
+  return F.resource(game,kind)
+}
+function markPost(post){
+ if(!post||!post.items.some(q=>F.room(game,q.k)>0)){hide();note(lang('No supplies to carry here','यहाँ से और सामान नहीं ले सकते'));return}
+ mark({x:post.x,z:post.z,post:true,name:postName(post)})
 }
 function mark(q){
  if(!q){hide();note(F.missing(game).length?'No shortage item in this area':'Departure supplies packed');return}
  if(game.ready||q.carrier!==undefined||!F.inZone(game,q)){game.waypoint=null;hide();note(game.ready?'Gate open · follow gold':q.carrier!==undefined?'Tracking nearest carrier':'Outside the active route');return}
- game.waypoint={x:q.x,z:q.z,name:q.name||(q.k?'Find '+q.k:q.id!==undefined?'House '+(q.id+1):'Waypoint')};
- hide();note('Marker placed · Q faces it')
+ if(q.k&&!F.room(game,q.k)){hide();note(lang('No bag space for that item','इस सामान के लिए बैग भरा है'));return}
+ if((q.k||q.post)&&!F.reachable(game,q)){game.waypoint=null;hide();note(lang('Too close to the ice · following the objective','बर्फ़ पास है · मुख्य लक्ष्य की ओर जाओ'));return}
+ game.waypoint={x:q.x,z:q.z,supply:q.k,post:!!q.post,name:q.name||(q.k?(hindi?itemName(q.k):'Find '+q.k):q.id!==undefined?'House '+(q.id+1):'Waypoint')};
+ hide();note(lang('Marker placed · Q faces it','रास्ता चुना · Q से उस ओर देखो'))
 }
 $('panel').onclick=e=>{
  const key=e.target.closest('button')?.dataset.do;if(!key)return;
@@ -6525,6 +6732,7 @@ $('panel').onclick=e=>{
     req.then(()=>show(panel)).catch(()=>{})
  }
  else if(key.startsWith('seek'))mark(nearby(F.goods[n]));
+ else if(key==='post')markPost(F.supplyPost(s));
  else if(key==='route'){s.waypoint=null;hide();note('Tracking the next objective')}
  else if(key==='supply'){
    mark(F.nearest(F.hero(s),F.missing(s).map(nearby).filter(Boolean)))
@@ -6622,13 +6830,31 @@ function chart(canvas,full){
    c.beginPath();c.moveTo(0,Y(g.z));c.lineTo(w,Y(g.z));c.stroke();c.setLineDash([]);
    text('╫ '+g.name+(s.ready?'  OPEN':''),g.x,g.z,s.ready?'#ffda70':'#d1ddd4')
  }
- if(!s.bond&&F.inZone(s,s.horse))text('★ Horse',s.horse.x,s.horse.z,'#ffdfab');
- if(!s.dog&&F.inZone(s,s.hound))text('★ Dog',s.hound.x,s.hound.z,'#a3fad8');
+ const pet=(q,side,name,color)=>{
+   if(!F.inZone(s,q))return;
+   const x=X(q.x),y=Y(q.z);
+   if(x<0||x>w||y<0||y>h)return;
+   text(full?'★':'★ '+name,q.x,q.z,color);
+   if(full){
+     const endX=F.clamp(x+side*55,48,w-48),endY=y+(side<0?-27:26);
+     c.strokeStyle=color;c.lineWidth=1.4;c.beginPath();c.moveTo(x,y);c.lineTo(endX,endY);c.stroke();
+     c.font='bold 15px Segoe UI';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#102323';c.strokeText(name,endX,endY+5);c.fillStyle=color;c.fillText(name,endX,endY+5)
+   }
+ };
+ if(!s.bond)pet(s.horse,1,lang('Horse','घोड़ा'),'#ffdfab');
+ if(!s.dog)pet(s.hound,-1,lang('Dog','कुत्ता'),'#a3fad8');
  const m=goal(s);if(m){c.setLineDash([9,6]);c.strokeStyle='#ffd688';c.lineWidth=full?3:2.5;c.beginPath();c.moveTo(X(p.x),Y(p.z));c.lineTo(X(m.x),Y(m.z));c.stroke();c.setLineDash([]);c.beginPath();c.arc(X(m.x),Y(m.z),12,0,2*PI);c.lineWidth=3;c.strokeStyle='#fff6b1';c.stroke()}
  if(!full&&m&&F.d(m,p)>49){
    const a=F.turn(p,m);c.save();c.translate(w/2,h/2);c.rotate(-a);
    c.fillStyle='#ffde8e';c.strokeStyle='#1b262e';c.lineWidth=3;c.beginPath();
    c.moveTo(0,159);c.lineTo(10,138);c.lineTo(0,143);c.lineTo(-10,138);c.closePath();c.stroke();c.fill();c.restore()
+ }
+ const post=F.supplyPost(s);
+ if(post&&F.reachable(s,post)){
+   c.save();c.translate(X(post.x),Y(post.z));c.scale(full?1.4:1.46,full?1.4:1.46);
+   c.lineJoin='round';c.strokeStyle='#172029';c.lineWidth=4;
+   c.beginPath();c.moveTo(-2,3);c.lineTo(-2,-18);c.lineTo(15,-13);c.lineTo(-2,-7);
+   c.stroke();c.fillStyle='#ff7060';c.fill();c.lineWidth=1.2;c.strokeStyle='#ffe3bd';c.stroke();c.restore()
  }
  for(const a of s.units){
    if(a.waiting||!a.hp||a===p||a.team!==0&&!a.seen&&(a.team>0||F.d(p,a)>18||!F.visible(p,a)))continue;
@@ -6778,6 +7004,9 @@ function hud(){
  set('objective',ride?'Sunhaven · '+Math.ceil(F.finish-128-s.ride)+' m':localGoal);
  const trainGuide=hindi?(!s.key?'सुनहरे तीर की ओर जाओ और E से चाबी लो।':!s.claimed?'स्टेशन पर E दबाओ।':!s.solved.every(Boolean)?'पहरेदार से 12 मीटर के अंदर लड़ो। E से पुर्ज़ा लो।':s.guardian==='attacking'?'पुल की रक्षा करो! '+Math.ceil(s.route)+'% बचा है।':'सामान इकट्ठा करो। इंजन पर E से पुर्ज़े लगाओ।'):s.guardian==='attacking'?'Track integrity '+Math.ceil(s.route)+'% · Defend the bridge!':s.claimed&&!s.solved.every(Boolean)?'Defeat wardens within 12 m. E takes the part.':'Follow the gold arrow. E to interact.';
  set('desc',ride?(hindi?'W से भाप बढ़ाओ। S से तापमान 96% से नीचे रखो।':s.heat>86?'Release steam to cool.':'Keep boiler heat below 96%.'):stage<4?guide:trainGuide);
+ const w=F.weather(s);
+ set('outlook',ride?'':skyName(w.kind)+'   →   '+skyName(w.next)+'  '+format(w.seconds));
+ $('outlook').dataset.sky=w.kind;
  const claim=s.dispatch;
  if(!ride&&claim&&claim.chapter===stage&&s.time-claim.at<(claim.direct?8:4)){
    const more=claim.direct&&F.context(s)?.remote;
